@@ -10,27 +10,34 @@ contract Campaign_Crowdsale is RefundableCrowdsale{
   uint256 private _wei_token_rate;
   uint private _goal_in_wei;
   address private _campaign_deployer;
+  CS_ERC777Token private _token;
 
   constructor(
     uint goal_in_wei,
     uint wei_token_rate, 
     address payable wallet, 
     uint total_token_bits,
-    ERC20Detailed token,
+    address token_address,
     uint time_limit,
     address campaign_deployer
   )
-    Crowdsale(wei_token_rate, wallet, token)
+    Crowdsale(wei_token_rate, wallet, token_address)
     RefundableCrowdsale(goal_in_wei)
     TimedCrowdsale(time_limit)
     public
   {
 
-    _token_address = address(token);
+    _token_address = token_address;
     _total_token_bits = total_token_bits;
     _wei_token_rate = wei_token_rate;
     _goal_in_wei = goal_in_wei;
     _campaign_deployer = campaign_deployer;
+
+    // _token = CS_ERC777Token(token_address);
+    /* Tell token the campaign address */
+    // _token.set_campaign_address(address(this));
+    /* Mint the totalSupply */
+    // _token.mint(address(this), total_token_bits, "Initial Total Supply of Tokens");
 
   }
 

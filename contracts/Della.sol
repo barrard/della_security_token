@@ -4,7 +4,7 @@ import './OZ_basics/ownership/Ownable.sol';
 
 contract Campaign_Deployer_interface{
   function create_campaign(
-    uint goal, address wallet, uint time_limit
+    uint goal, address payable wallet, uint time_limit
   ) external returns (address, address){}
 }
 
@@ -42,23 +42,31 @@ contract Della is Ownable {
 
 
 
-  //keep track of campaign count/ID
+  //keep track of campaign count/ID //TODO
 
+/* Function to make Campaigns */
+/* Goal in USD */
+/* Wallet address who receives completed fundraise */
+/* Time limit in seconds */
   function make_tokenized_campaign(
 
       uint goal, //USD i.e. 500000
-      address wallet_address, 
+      address payable wallet_address, 
       uint time_limit
     ) public {
-
+      /*  Verify user can start a campaign by cheching the sata store */
       Data_Storage_Contract data_storage = Data_Storage_Contract(_data_storage_address);
       require(data_storage.can_start_campaign(wallet_address), "Please sign terms and agrremment first");
+
       address token_address;
       address campaign_address;
+      /* Create instance of deployer */
       Campaign_Deployer_interface deployer = Campaign_Deployer_interface(_campaign_deployer_address);
+      /* Execute create campaign function with the goal, payable wallet address and time limit*/
       (campaign_address, token_address) = deployer.create_campaign(goal, wallet_address, time_limit);
-
+      /* Write to data storage the token and campaign addess */
       data_storage.add_token_and_campaign(token_address, campaign_address);
+      /* Emit the event Campaign Deployed with the new addresses */
       emit Campaign_Deployed(
         address(campaign_address), address(token_address), address(wallet_address)
       );

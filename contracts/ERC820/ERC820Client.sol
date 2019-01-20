@@ -1,7 +1,7 @@
 pragma solidity ^0.5.0;
 
 
-contract ERC820Registry {
+contract ERC820Registry_iface {
     function setInterfaceImplementer(address _addr, bytes32 _interfaceHash, address _implementer) external;
     function getInterfaceImplementer(address _addr, bytes32 _interfaceHash) external view returns (address);
     function setManager(address _addr, address _newManager) external;
@@ -14,9 +14,9 @@ contract ERC820Client {
     // ERC820Registry constant ERC820REGISTRY = ERC820Registry(0x820b586C8C28125366C998641B09DCbE7d4cBF06);
     
     /* ADDED CONSTRUCTOR FOR TESTING */
-    ERC820Registry ERC820REGISTRY;
+    ERC820Registry_iface ERC820REGISTRY;
     constructor(address erc820_addr) internal {
-        ERC820REGISTRY = ERC820Registry(erc820_addr);
+        ERC820REGISTRY = ERC820Registry_iface(erc820_addr);
     }
 
 

@@ -1,9 +1,20 @@
 pragma solidity ^0.5.0;
 
-import "../token/ERC20/IERC20.sol";
+// import "../token/ERC20/IERC20.sol";
 import "../math/SafeMath.sol";
-import "../token/ERC20/SafeERC20.sol";
+// import "../token/ERC20/SafeERC20.sol";
 import "../utils/ReentrancyGuard.sol";
+
+contract CS_ERC777Token{
+    function send(address to, uint256 amount) external;
+    function send(address to, uint256 amount, bytes calldata userData) external;
+    function mint(address _tokenHolder, uint256 _amount, bytes calldata _operatorData) external;
+    function set_campaign_address(address campaign_address) external;
+/*     function balanceOf(address owner) external view returns (uint256);
+    function allowance(address owner, address spender) external view returns (uint256);
+ */
+
+}
 
 /**
  * @title Crowdsale
@@ -19,10 +30,13 @@ import "../utils/ReentrancyGuard.sol";
  */
 contract Crowdsale is ReentrancyGuard {
     using SafeMath for uint256;
-    using SafeERC20 for IERC20;
+    // using SafeERC20 for IERC20;
+
+    //address of token
+    address private _token_address;
 
     // The token being sold
-    IERC20 private _token;
+    CS_ERC777Token private _token;
 
     // Address where funds are collected
     address payable private _wallet;
@@ -51,16 +65,17 @@ contract Crowdsale is ReentrancyGuard {
      * token unit. So, if you are using a rate of 1 with a ERC20Detailed token
      * with 3 decimals called TOK, 1 wei will give you 1 unit, or 0.001 TOK.
      * @param wallet Address where collected funds will be forwarded to
-     * @param token Address of the token being sold
+     * @param token_address Address of the token being sold
      */
-    constructor (uint256 rate, address payable wallet, IERC20 token) public {
+    constructor (uint256 rate, address payable wallet, address token_address) internal {
         require(rate > 0);
         require(wallet != address(0));
-        require(address(token) != address(0));
+        require(token_address != address(0));
 
         _rate = rate;
         _wallet = wallet;
-        _token = token;
+        _token_address = token_address;
+        _token = CS_ERC777Token(token_address);
     }
 
     /**
@@ -76,7 +91,7 @@ contract Crowdsale is ReentrancyGuard {
     /**
      * @return the token being sold.
      */
-    function token() public view returns (IERC20) {
+    function token() public view returns (CS_ERC777Token) {
         return _token;
     }
 
@@ -135,7 +150,10 @@ contract Crowdsale is ReentrancyGuard {
      * @param beneficiary Address performing the token purchase
      * @param weiAmount Value in wei involved in the purchase
      */
-    function _preValidatePurchase(address beneficiary, uint256 weiAmount) internal view {
+    function _preValidatePurchase(
+        address beneficiary, 
+        uint256 weiAmount) 
+        internal view {
         require(beneficiary != address(0));
         require(weiAmount != 0);
     }
@@ -146,7 +164,11 @@ contract Crowdsale is ReentrancyGuard {
      * @param beneficiary Address performing the token purchase
      * @param weiAmount Value in wei involved in the purchase
      */
-    function _postValidatePurchase(address beneficiary, uint256 weiAmount) internal view {
+    function _postValidatePurchase(
+        address beneficiary, 
+        uint256 weiAmount) 
+        internal 
+         {
         // solhint-disable-previous-line no-empty-blocks
     }
 
@@ -156,8 +178,11 @@ contract Crowdsale is ReentrancyGuard {
      * @param beneficiary Address performing the token purchase
      * @param tokenAmount Number of tokens to be emitted
      */
-    function _deliverTokens(address beneficiary, uint256 tokenAmount) internal {
-        _token.safeTransfer(beneficiary, tokenAmount);
+    function _deliverTokens(
+        address beneficiary, 
+        uint256 tokenAmount) 
+        internal {
+        _token.send(beneficiary, tokenAmount);
     }
 
     /**
@@ -166,7 +191,10 @@ contract Crowdsale is ReentrancyGuard {
      * @param beneficiary Address receiving the tokens
      * @param tokenAmount Number of tokens to be purchased
      */
-    function _processPurchase(address beneficiary, uint256 tokenAmount) internal {
+    function _processPurchase(
+        address beneficiary, 
+        uint256 tokenAmount) 
+        internal {
         _deliverTokens(beneficiary, tokenAmount);
     }
 
@@ -176,7 +204,10 @@ contract Crowdsale is ReentrancyGuard {
      * @param beneficiary Address receiving the tokens
      * @param weiAmount Value in wei involved in the purchase
      */
-    function _updatePurchasingState(address beneficiary, uint256 weiAmount) internal {
+    function _updatePurchasingState(
+        address beneficiary, 
+        uint256 weiAmount) 
+        internal {
         // solhint-disable-previous-line no-empty-blocks
     }
 

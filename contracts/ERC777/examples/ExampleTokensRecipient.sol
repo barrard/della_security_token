@@ -3,12 +3,12 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 pragma solidity ^0.5.0;
 
-import "../IERC777TokensRecipient.sol";
+import "../ERC777TokensRecipient.sol";
 import "../../ERC820/ERC820Client.sol";
 import "../../ERC820/ERC820ImplementerInterface.sol";
 
 
-contract ExampleTokensRecipient is ERC820Client, ERC820ImplementerInterface, ERC777TokensRecipient {
+contract ExampleTokensRecipient is ERC820Client, ERC820ImplementerInterface, ERC777TokensRecipient_proto {
 
     bool private preventTokenReceived;
 
