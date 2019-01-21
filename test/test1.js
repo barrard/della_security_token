@@ -51,7 +51,12 @@ contract('Campaign_Deployer', async (accounts)=>{
    let sign_agreement = await Della_inst.sign_terms_and_agreement("Dave", "111.111.111.111", {from:one})
 
   //  let token_made = await Token_Creator_inst.create_token("first", "one", 10, ERC820Registry_addr, {from:campaign_deployer_addr})
-  
+  let cal_mul = await Campaign_Deployer_inst.cal_Multiple(new web3.utils.BN('20000000000000000000'))
+  logger.log(cal_mul)
+  logger.log(cal_mul[0])
+  logger.log(cal_mul['0'])
+  logger.log(cal_mul['0'].toString())
+  logger.log(cal_mul['1'].toString())
   //   logger.log(token_made)
     let deploy_first_campaign_transaction = await Della_inst.make_tokenized_campaign(
      1000,//uint goal, in USD? 
@@ -61,10 +66,10 @@ contract('Campaign_Deployer', async (accounts)=>{
      from:one
    })
 
-   logger.log(deploy_first_campaign_transaction)
-   logger.log(deploy_first_campaign_transaction.logs)
-   logger.log(deploy_first_campaign_transaction.receipt.rawLogs)
-   logger.log(deploy_first_campaign_transaction.logs)
+  //  logger.log(deploy_first_campaign_transaction)
+  //  logger.log(deploy_first_campaign_transaction.logs)
+  //  logger.log(deploy_first_campaign_transaction.receipt.rawLogs)
+  //  logger.log(deploy_first_campaign_transaction.logs)
    event_parser.parse_logs(deploy_first_campaign_transaction.receipt.rawLogs)
 
   //  var {campaign_address, token_address, wallet_address} = event_parser.parse_new_campaign_details(deploy_first_campaign_transaction.logs)

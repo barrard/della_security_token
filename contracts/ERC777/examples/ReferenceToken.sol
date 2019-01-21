@@ -165,6 +165,25 @@ contract ERC777ReferenceToken is Ownable, ERC20Token_iface, ERC777Token_iface, E
         if (mErc20compatible) { emit Transfer(_tokenHolder, address(0x0), _amount); }
     }
 
+    /**
+     * @dev Internal function that burns an amount of the token of a given
+     * account, deducting from the sender's allowance for said account. Uses the
+     * internal burn function.
+     * @param account The account whose tokens will be burnt.
+     * @param value The amount that will be burnt.
+     */
+    function _burnFrom(address account, uint256 value, bytes memory _data) internal {
+        require(value <= allowance(account, msg.sender));
+
+        // Should https://github.com/OpenZeppelin/zeppelin-solidity/issues/707 be accepted,
+        // this function needs to emit an event with the updated approval.
+        mAllowed[account][msg.sender] = allowance(account, msg.sender).sub(
+        value);
+        burn(account, value, '', _data);
+    }
+
+
+
     /* -- ERC20 Compatible Methods -- */
     //
     /// @notice This modifier is applied to erc20 obsolete methods that are
@@ -274,7 +293,7 @@ contract ERC777ReferenceToken is Ownable, ERC20Token_iface, ERC777Token_iface, E
         bytes memory _operatorData,
         bool _preventLocking
     )
-        private
+        internal
     {
         requireMultiple(_amount);
 

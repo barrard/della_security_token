@@ -4,7 +4,7 @@
 pragma solidity ^0.5.0; 
 
 
-contract ERC777Token_iface {
+interface ERC777Token_iface {
     function name() external view returns (string memory);
     function symbol() external view returns (string memory);
     function totalSupply() external view returns (uint256);

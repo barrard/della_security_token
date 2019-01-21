@@ -1,8 +1,10 @@
 pragma solidity ^0.5.0;
 
 import './OZ_basics/crowdsale/distribution/RefundableCrowdsale.sol';
+import './ERC820/ERC820Client.sol';
 
-contract Campaign_Crowdsale is RefundableCrowdsale{
+
+contract Campaign_Crowdsale is RefundableCrowdsale, ERC820Client{
   using SafeMath for uint256;
 
   address private _token_address;
@@ -10,7 +12,22 @@ contract Campaign_Crowdsale is RefundableCrowdsale{
   uint256 private _wei_token_rate;
   uint private _goal_in_wei;
   address private _campaign_deployer;
+  
   CS_ERC777Token private _token;
+  event  Send_It(
+        address operator,
+        address from,
+        address to,
+        uint amount,
+        bytes userData,
+        bytes operatorData); 
+  event Receive_It(
+        address operator,
+        address from,
+        address to,
+        uint amount,
+        bytes userData,
+        bytes operatorData);
 
   constructor(
     uint goal_in_wei,
@@ -19,11 +36,13 @@ contract Campaign_Crowdsale is RefundableCrowdsale{
     uint total_token_bits,
     address token_address,
     uint time_limit,
-    address campaign_deployer
+    address campaign_deployer,
+    address ERC820Registry_Address
   )
     Crowdsale(wei_token_rate, wallet, token_address)
     RefundableCrowdsale(goal_in_wei)
     TimedCrowdsale(time_limit)
+    ERC820Client(ERC820Registry_Address)
     public
   {
 
@@ -32,6 +51,9 @@ contract Campaign_Crowdsale is RefundableCrowdsale{
     _wei_token_rate = wei_token_rate;
     _goal_in_wei = goal_in_wei;
     _campaign_deployer = campaign_deployer;
+    setInterfaceImplementation('ERC777TokensRecipient', address(this));
+    setInterfaceImplementation('ERC777TokensSender', address(this));
+
 
     // _token = CS_ERC777Token(token_address);
     /* Tell token the campaign address */
@@ -41,13 +63,43 @@ contract Campaign_Crowdsale is RefundableCrowdsale{
 
   }
 
-  function tokenFallback(address _from, uint256 _to, bytes memory _bytes) public returns(bool){
-    //msg.sender should be the token address
-    require(msg.sender == address(this.token()), "ERC223 is niiice!");
-    require(_from == _campaign_deployer, "I only want tokens from the token contract");
-    return true;
+  function tokensToSend(
+    address _operator, 
+    address _from, 
+    address _to, 
+    uint _amount,
+    bytes memory _userData,
+    bytes memory _operatorData) public{
+      emit Send_It(
+        _operator,
+        _from,
+        _to,
+        _amount,
+        _userData,
+        _operatorData);
+        /* Here we could go to the restricted token contract and
+         use its logic to dermine isf this token is good to go */
   }
 
+/* Only receive tokens from 0x0 address */
+  function tokensReceived(
+    address _operator, 
+    address _from, 
+    address _to, 
+    uint _amount,
+    bytes memory _userData,
+    bytes memory _operatorData) public{
+      /* Tokens Received should only be from the inital minting */
+      require(_from == address(0), "Only receive tokens from minting frocess, i.e. _From address 0x0");
+
+      emit Receive_It(
+        _operator,
+        _from,
+        _to,
+        _amount,
+        _userData,
+        _operatorData);
+  }
 
   function token_address() public view returns(address){
     return _token_address;

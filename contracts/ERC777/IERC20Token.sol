@@ -5,7 +5,7 @@
 pragma solidity ^0.5.0;
 
 
-contract ERC20Token_iface {
+interface ERC20Token_iface {
     function name() external view returns (string memory);
     function symbol() external view returns (string memory);
     function decimals() external view returns (uint8);

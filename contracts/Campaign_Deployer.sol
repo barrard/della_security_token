@@ -76,8 +76,8 @@ contract Campaign_Deployer is Ownable {
   }
 
   function _create_token() internal returns(address){
-    Token_creator_iface tc = Token_creator_iface(_token_creator);
-    address token_addr = tc.create_token("Della", "DLA", 18, ERC820Registry_Address);
+    Token_creator_iface tc = Token_creator_iface(_token_creator);  /* FOR TESTING ONLY */
+    address token_addr = tc.create_token("Della", "DLA", 10**18, ERC820Registry_Address);
 
     // Della_Security_Token _Della_Security_Token = new Della_Security_Token("Della", "DLA", 18, ERC820Registry_Address);
     return address(token_addr);
@@ -102,6 +102,10 @@ contract Campaign_Deployer is Ownable {
       return (goal_in_wei, rate, total_token_bits);
 
   }
+      function cal_Multiple(uint256 _amount) public pure returns(uint, uint) {
+        uint cal =  (_amount.div(10**18).mul(10**18));
+        return (_amount, cal);
+    }
 
   function create_campaign(
     uint goal, //USD i.e. 500000
@@ -125,14 +129,22 @@ contract Campaign_Deployer is Ownable {
     
     /* Create new Campaign */
     Campaign_Crowdsale  new_campaign = new Campaign_Crowdsale(
-      goal_in_wei, wei_token_rate, wallet, total_tokens, Della_Security_Token_address, time_limit, address(this)
+      goal_in_wei,
+      wei_token_rate,
+      wallet,
+      total_tokens,
+       Della_Security_Token_address,
+      time_limit,
+      address(this),
+      /* FOR TESTING ONLY */
+      ERC820Registry_Address
     );
 
     /* Mint the tokems for the new campaign */
     token.mint(address(new_campaign), total_tokens,  "Initiating Crowdsale with token supply");
-
+    
     /* Transfer ownership of tokens to the new campaign */
-    // token.transferOwnership(address(new_campaign));
+    token.transferOwnership(address(new_campaign));
 
 
     // Della_Security_Token.set_campaign_address(address(new_campaign));
