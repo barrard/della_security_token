@@ -2,9 +2,9 @@ pragma solidity ^0.5.0;
 
 
 contract ERC820Registry_iface {
-    function setInterfaceImplementer(address _addr, bytes32 _interfaceHash, address _implementer) external;
-    function getInterfaceImplementer(address _addr, bytes32 _interfaceHash) external view returns (address);
-    function setManager(address _addr, address _newManager) external;
+    function setInterfaceImplementer(address _addr, bytes32 _interfaceHash, address _implementer) public;
+    function getInterfaceImplementer(address _addr, bytes32 _interfaceHash) public view returns (address);
+    function setManager(address _addr, address _newManager) public;
     function getManager(address _addr) public view returns(address);
 }
 

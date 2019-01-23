@@ -7,7 +7,7 @@ logger = require('tracer').colorConsole({
 module.exports = {
   async log_eth_balance(addr, log_msg){
       var bal = await web3.eth.getBalance(addr)
-      logger.log(bal.toString())
+      // logger.log(bal.toString())
       var bal = web3.utils.fromWei(bal.toString(), 'ether')
       if(log_msg) logger.log(`Balance`.yellow+` of ${log_msg}`.blue +` is `+`${bal}`.green)
       
@@ -20,8 +20,8 @@ module.exports = {
     let BN = web3.utils.BN;
 
     let one_ether = new BN(web3.utils.toWei('1', 'ether'))
-    logger.log(web3.utils.isBN(one_ether))
-    balance = balance.div(one_ether)
+    // logger.log(web3.utils.isBN(one_ether))
+    // balance = balance.div(one_ether)
     // logger.log({balance})//100.000000000000000000
     if(token_name && addr_name){
       logger.log(`${token_name}`.yellow+` Token balance for `+`${addr_name}`.blue+` is `+`${balance}`.green)

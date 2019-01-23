@@ -17,6 +17,6 @@ interface ERC20Token_iface {
     function allowance(address owner, address spender) external view returns (uint256);
 
     // solhint-disable-next-line no-simple-event-func-name
-    event Transfer(address indexed from, address indexed to, uint256 amount);
-    event Approval(address indexed owner, address indexed spender, uint256 amount);
+    event Transfer(address indexed from, address indexed to, uint256 indexed amount);
+    event Approval(address indexed owner, address indexed spender, uint256 indexed amount);
 }

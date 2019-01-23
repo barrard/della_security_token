@@ -16,16 +16,17 @@ contract Campaign_Crowdsale is RefundableCrowdsale, ERC820Client{
   CS_ERC777Token private _token;
   event  Send_It(
         address operator,
-        address from,
-        address to,
-        uint amount,
+        address indexed from,
+        address indexed to,
+        uint indexed amount,
         bytes userData,
         bytes operatorData); 
+
   event Receive_It(
         address operator,
-        address from,
-        address to,
-        uint amount,
+        address indexed from,
+        address indexed to,
+        uint indexed amount,
         bytes userData,
         bytes operatorData);
 
@@ -55,12 +56,6 @@ contract Campaign_Crowdsale is RefundableCrowdsale, ERC820Client{
     setInterfaceImplementation('ERC777TokensSender', address(this));
 
 
-    // _token = CS_ERC777Token(token_address);
-    /* Tell token the campaign address */
-    // _token.set_campaign_address(address(this));
-    /* Mint the totalSupply */
-    // _token.mint(address(this), total_token_bits, "Initial Total Supply of Tokens");
-
   }
 
   function tokensToSend(
@@ -78,7 +73,7 @@ contract Campaign_Crowdsale is RefundableCrowdsale, ERC820Client{
         _userData,
         _operatorData);
         /* Here we could go to the restricted token contract and
-         use its logic to dermine isf this token is good to go */
+         use its logic to determine if this token is good to go */
   }
 
 /* Only receive tokens from 0x0 address */

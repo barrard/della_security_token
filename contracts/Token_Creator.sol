@@ -6,13 +6,15 @@ import './Della_Security_Token.sol';
 contract Token_Creator {
 
   address private _deployer_address;
+  address private _Della_address;
 
-  constructor(address deployer_address) public {
+  constructor(address deployer_address, address Della_address) public {
     _deployer_address = deployer_address;
+    _Della_address = Della_address;
   }
 
   modifier only_deployer(){
-    require(msg.sender == _deployer_address, "Only the Campaign Deployer can do this");
+    require(msg.sender == _deployer_address, "Only Campaign Deployer");
     _;
   }
 
@@ -22,11 +24,12 @@ contract Token_Creator {
     string memory _symbol,
     uint256 _granularity
     /* For testing only */
-    ,address ERC820Registry_Address) public only_deployer returns(address){
+    ,address ERC820Registry_Address) public /* only_deployer */ returns(address){
     Della_Security_Token new_token = new Della_Security_Token(
       _name,
       _symbol,
-      _granularity
+      _granularity,
+      _Della_address
       /* For testing only */
       ,ERC820Registry_Address);
       new_token.transferOwnership(_deployer_address);

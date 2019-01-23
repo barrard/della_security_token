@@ -22,8 +22,10 @@ function _get_event_data_from_logs(logs, event_name) {
   // logger.log(logs.length)
   logger.log(`${event_name}`.magenta)
   let event_index = logs.findIndex(detail => detail.event == event_name)
+  logger.log(event_index)
   if (event_index < 0) throw `Didnt find the ${event_name} event`
   let data = logs[event_index].args
+  logger.log(data)
   // let {campaign_address, token_address, wallet_address} = data
   return data
 
@@ -31,16 +33,16 @@ function _get_event_data_from_logs(logs, event_name) {
 
 function parse_token_purchase(logs) {
   var { purchaser, beneficiary, value, amount, refund_amount } = _get_event_data_from_logs(logs, "TokensPurchased")
-  value = value.toNumber()
-  amount = amount.toNumber()
-  refund_amount = refund_amount.toNumber()
+  value = value.toString()
+  amount = amount.toString()
+  refund_amount = refund_amount.toString()
   logger.log({purchaser, beneficiary, value, amount, refund_amount})
 }
 
 function parse_new_campaign_details(logs) {
   //find the log with Campaign_Deployed event
-  logger.log(logs.length)
-  logger.log(logs)
+  logger.log(`logs length is ${logs.length}`)
+  // logger.log(logs)
   let Campaign_Deployed_index = logs.findIndex(detail => detail.event == 'Campaign_Deployed')
   if (Campaign_Deployed_index < 0) throw "Didnt find the Campaign_Deployed event"
   let data = logs[Campaign_Deployed_index].args

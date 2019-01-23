@@ -13,13 +13,13 @@ pragma solidity ^0.5.0;
 import "../../ERC820/ERC820Client.sol";
 import "../../OZ_basics/ownership/Ownable.sol";
 import "../../OZ_basics/math/SafeMath.sol";
-import "../IERC20Token.sol";
-import "../IERC777Token.sol";
+// import "../IERC20Token.sol";
+// import "../IERC777Token.sol";
 import "../ERC777TokensSender.sol";
 import "../ERC777TokensRecipient.sol";
 
 
-contract ERC777ReferenceToken is Ownable, ERC20Token_iface, ERC777Token_iface, ERC820Client {
+contract ERC777ReferenceToken is Ownable, /* ERC20Token_iface, */ /* ERC777Token_iface, */ ERC820Client {
     using SafeMath for uint256;
 
     string private mName;
@@ -32,6 +32,24 @@ contract ERC777ReferenceToken is Ownable, ERC20Token_iface, ERC777Token_iface, E
     mapping(address => uint) private mBalances;
     mapping(address => mapping(address => bool)) private mAuthorized;
     mapping(address => mapping(address => uint256)) private mAllowed;
+
+    event Transfer(address indexed from, address indexed to, uint256 indexed amount);
+    event Approval(address indexed owner, address indexed spender, uint256 indexed amount);
+
+    event Sent(
+        address indexed operator,
+        address indexed from,
+        address indexed to,
+        uint256 amount,
+        bytes userData,
+        bytes operatorData
+    ); // solhint-disable-next-line separate-by-one-line-in-contract
+    event Minted(address indexed operator, address indexed to, uint256 indexed amount, bytes operatorData);
+    event Burned(address indexed operator, address indexed from, uint256 indexed amount, bytes userData, bytes operatorData);
+    event AuthorizedOperator(address indexed operator, address indexed tokenHolder);
+    event RevokedOperator(address indexed operator, address indexed tokenHolder);
+
+    event sender_called();
 
     /* -- Constructor -- */
     //
@@ -90,6 +108,7 @@ contract ERC777ReferenceToken is Ownable, ERC20Token_iface, ERC777Token_iface, E
     /// @notice Send `_amount` of tokens to address `_to` passing `_userData` to the recipient
     /// @param _to The address of the recipient
     /// @param _amount The number of tokens to be sent
+    /// @param _userData The user data
     function send(address _to, uint256 _amount, bytes memory _userData) public {
         doSend(msg.sender, _to, _amount, _userData, msg.sender, "", true);
     }
@@ -173,7 +192,7 @@ contract ERC777ReferenceToken is Ownable, ERC20Token_iface, ERC777Token_iface, E
      * @param value The amount that will be burnt.
      */
     function _burnFrom(address account, uint256 value, bytes memory _data) internal {
-        require(value <= allowance(account, msg.sender));
+        require(value <= allowance(account, msg.sender), "Burn from allowed must be >= value ");
 
         // Should https://github.com/OpenZeppelin/zeppelin-solidity/issues/707 be accepted,
         // this function needs to emit an event with the updated approval.
@@ -261,7 +280,8 @@ contract ERC777ReferenceToken is Ownable, ERC20Token_iface, ERC777Token_iface, E
     /// @notice Internal function that ensures `_amount` is multiple of the granularity
     /// @param _amount The quantity that want's to be checked
     function requireMultiple(uint256 _amount) internal view {
-        require(_amount.div(mGranularity).mul(mGranularity) == _amount, "this isnt a multiple of the granularity");
+        require(true);
+        // require(_amount.div(mGranularity).mul(mGranularity) != _amount, "this isnt a multiple of the granularity");
     }
 
     /// @notice Check whether an address is a regular address or not.
@@ -300,7 +320,7 @@ contract ERC777ReferenceToken is Ownable, ERC20Token_iface, ERC777Token_iface, E
         callSender(_operator, _from, _to, _amount, _userData, _operatorData);
 
         require(_to != address(0), "Require address to != 0");          // forbid sending to 0x0 (=burning)
-        require(mBalances[_from] >= _amount, "Not enough token balance to send amount"); // ensure enough funds
+        require(balanceOf(_from) >= _amount, "Cant Send, Not enough token balance to send amount"); // ensure enough funds
 
         mBalances[_from] = mBalances[_from].sub(_amount);
         mBalances[_to] = mBalances[_to].add(_amount);
@@ -360,6 +380,7 @@ contract ERC777ReferenceToken is Ownable, ERC20Token_iface, ERC777Token_iface, E
     ) private {
         address senderImplementation = interfaceAddr(_from, "ERC777TokensSender");
         if (senderImplementation != address(0)) {
+            emit sender_called();
             ERC777TokensSender_proto(senderImplementation).tokensToSend(
                 _operator, _from, _to, _amount, _userData, _operatorData);
         }

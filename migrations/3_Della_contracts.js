@@ -42,7 +42,7 @@ module.exports = function(deployer, netowrk, accounts) {
     let Campaign_Deployer_inst = await Campaign_Deployer.deployed()
     let Campaign_Deployer_addr = await Campaign_Deployer_inst.address
     /* Deploy Token Creator */
-    await deployer.deploy(Token_Creator , Campaign_Deployer_addr);
+    await deployer.deploy(Token_Creator , Campaign_Deployer_addr, Della_addr);
     let Token_Creator_inst = await Token_Creator.deployed();
     let Token_Creator_addr = await Token_Creator_inst.address;
 

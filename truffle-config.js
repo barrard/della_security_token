@@ -43,13 +43,23 @@ module.exports = {
     // tab if you use this network and you must also set the `host`, `port` and `network_id`
     // options below to some value.
     //
+    // development: {
+    //   host: "127.0.0.1",
+    //   port: 9545,
+    //   network_id: "*", // Match any network id
+    //   gas: 8000000,   // <--- Twice as much
+    //   gasPrice: 10000000000,
+    // },
+
+  
+    
     development: {
-      host: "127.0.0.1",
-      port: 9545,
-      network_id: "*", // Match any network id
-      gas: 8000000,   // <--- Twice as much
-      gasPrice: 10000000000,
-    },
+        host:       'localhost',
+        port:       8545,
+        network_id: '*',
+        // gasPrice:   0x1,
+        // gas:        0x1fffffffffffff
+    }
 
     // Another network with more advanced options...
     // advanced: {
@@ -88,12 +98,12 @@ module.exports = {
   // Configure your compilers
   compilers: {
     solc: {
-      version: "0.5.2",    // Fetch exact version from solc-bin (default: truffle's version)
+      version: "0.5.0",    // Fetch exact version from solc-bin (default: truffle's version)
       // docker: true,        // Use "0.5.1" you've installed locally with docker (default: false)
       settings: {          // See the solidity docs for advice about optimization and evmVersion
        optimizer: {
-         enabled: false,
-         runs: 200
+         enabled: true,
+         runs: 2000
        },
       //  evmVersion: "byzantium"
       }

@@ -48,9 +48,10 @@ contract TimedCrowdsale is Crowdsale, Ownable {
    * @dev Force campaign to end.
    */
   function end_campaign() public onlyOwner returns(bool) {
-    _closingTime = block.timestamp;
-    emit Forced_Campaign_Closed(msg.sender, block.timestamp);
-    return true;
+    return _end_campaign();
+    // _closingTime = block.timestamp;
+    // emit Forced_Campaign_Closed(msg.sender, block.timestamp);
+    // return true;
   }
 
   /**

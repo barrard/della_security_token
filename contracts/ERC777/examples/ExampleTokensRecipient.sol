@@ -27,7 +27,7 @@ contract ExampleTokensRecipient is ERC820Client, ERC820ImplementerInterface, ERC
     )  // solhint-enable no-unused-vars
         public
     {
-        if (preventTokenReceived) { require(false); }
+        if (preventTokenReceived) { require(false, "Prevent locking is on"); }
     }
 
     // solhint-disable-next-line no-unused-vars

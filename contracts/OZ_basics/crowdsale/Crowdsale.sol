@@ -6,10 +6,10 @@ import "../math/SafeMath.sol";
 import "../utils/ReentrancyGuard.sol";
 
 contract CS_ERC777Token{
-    function send(address to, uint256 amount) external;
-    function send(address to, uint256 amount, bytes calldata userData) external;
-    function mint(address _tokenHolder, uint256 _amount, bytes calldata _operatorData) external;
-    function set_campaign_address(address campaign_address) external;
+    function send(address to, uint256 amount) public;
+    function send(address to, uint256 amount, bytes memory userData) public;
+    function mint(address _tokenHolder, uint256 _amount, bytes memory _operatorData) public;
+    function set_campaign_address(address campaign_address) public;
 /*     function balanceOf(address owner) external view returns (uint256);
     function allowance(address owner, address spender) external view returns (uint256);
  */
@@ -42,9 +42,7 @@ contract Crowdsale is ReentrancyGuard {
     address payable private _wallet;
 
     // How many token units a buyer gets per wei.
-    // The rate is the conversion between wei and the smallest and indivisible token unit.
-    // So, if you are using a rate of 1 with a ERC20Detailed token with 3 decimals called TOK
-    // 1 wei will give you 1 unit, or 0.001 TOK.
+
     uint256 private _rate;
 
     // Amount of wei raised
@@ -57,7 +55,13 @@ contract Crowdsale is ReentrancyGuard {
      * @param value weis paid for purchase
      * @param amount amount of tokens purchased
      */
-    event TokensPurchased(address indexed purchaser, address indexed beneficiary, uint256 value, uint256 amount);
+    event TokensPurchased(
+        address indexed purchaser, 
+        address indexed beneficiary, 
+        uint256 value, 
+        uint256 amount,
+        uint256 refund_amount
+);
 
     /**
      * @param rate Number of token units a buyer gets per wei
@@ -77,6 +81,11 @@ contract Crowdsale is ReentrancyGuard {
         _token_address = token_address;
         _token = CS_ERC777Token(token_address);
     }
+
+
+
+
+
 
     /**
      * @dev fallback function ***DO NOT OVERRIDE***
@@ -122,18 +131,30 @@ contract Crowdsale is ReentrancyGuard {
      * another `nonReentrant` function.
      * @param beneficiary Recipient of the token purchase
      */
-    function buyTokens(address beneficiary) public nonReentrant payable {
+    function buyTokens(address payable beneficiary) public nonReentrant payable {
         uint256 weiAmount = msg.value;
         _preValidatePurchase(beneficiary, weiAmount);
+        uint256 token_bits;
+        uint256 tokens;
 
         // calculate token amount to be created
-        uint256 tokens = _getTokenAmount(weiAmount);
+        (token_bits, tokens) = _getTokenAmount(weiAmount);
+
+        //calculate if refunded is needed
+        uint256 refund_amount = weiAmount.sub(tokens.mul(_rate));
+
+        weiAmount = weiAmount.sub(refund_amount);
 
         // update state
         _weiRaised = _weiRaised.add(weiAmount);
 
-        _processPurchase(beneficiary, tokens);
-        emit TokensPurchased(msg.sender, beneficiary, weiAmount, tokens);
+        _processPurchase(beneficiary, token_bits, refund_amount);
+        emit TokensPurchased(
+            msg.sender,
+            beneficiary, 
+            weiAmount, 
+            tokens, 
+            refund_amount);
 
         _updatePurchasingState(beneficiary, weiAmount);
 
@@ -192,9 +213,14 @@ contract Crowdsale is ReentrancyGuard {
      * @param tokenAmount Number of tokens to be purchased
      */
     function _processPurchase(
-        address beneficiary, 
-        uint256 tokenAmount) 
+        address payable beneficiary, 
+        uint256 tokenAmount,
+        uint256 refund_amount
+        ) 
         internal {
+        // if(refund_amount > 0 ){
+        beneficiary.transfer(refund_amount);
+        // }
         _deliverTokens(beneficiary, tokenAmount);
     }
 
@@ -216,9 +242,14 @@ contract Crowdsale is ReentrancyGuard {
      * @param weiAmount Value in wei to be converted into tokens
      * @return Number of tokens that can be purchased with the specified _weiAmount
      */
-    function _getTokenAmount(uint256 weiAmount) internal view returns (uint256) {
-        return weiAmount.mul(_rate);
-    }
+  function _getTokenAmount(uint256 weiAmount)
+    internal view returns (uint256, uint256)
+  {
+      
+    uint tokens = weiAmount.div(_rate);
+    uint token_bits = tokens.mul(1 ether);
+    return (token_bits, tokens);
+  }
 
     /**
      * @dev Determines how ETH is stored/forwarded on purchases.

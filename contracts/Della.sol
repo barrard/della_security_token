@@ -5,7 +5,7 @@ import './OZ_basics/ownership/Ownable.sol';
 contract Campaign_Deployer_interface{
   function create_campaign(
     uint goal, address payable wallet, uint time_limit
-  ) external returns (address, address){}
+  ) public returns (address, address){}
 }
 
 contract Data_Storage_Contract{
