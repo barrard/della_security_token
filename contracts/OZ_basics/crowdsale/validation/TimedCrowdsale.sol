@@ -32,7 +32,10 @@ contract TimedCrowdsale is Crowdsale, Ownable {
    * @dev Constructor, takes crowdsale opening and closing times.
    * @param time_limit of Crowdsale used to calc opening and ending time
    */
-  constructor(uint256 time_limit) internal {
+  constructor(
+    uint256 time_limit
+    ) 
+    internal {
     // solium-disable-next-line security/no-block-members
     require(time_limit > 0, "time limit must be > 0");
     _time_limit = time_limit;

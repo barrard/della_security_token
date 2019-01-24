@@ -158,7 +158,7 @@ contract Crowdsale is ReentrancyGuard {
 
         _updatePurchasingState(beneficiary, weiAmount);
 
-        _forwardFunds();
+        _forwardFunds(weiAmount);
         _postValidatePurchase(beneficiary, weiAmount);
     }
 
@@ -254,7 +254,7 @@ contract Crowdsale is ReentrancyGuard {
     /**
      * @dev Determines how ETH is stored/forwarded on purchases.
      */
-    function _forwardFunds() internal {
-        _wallet.transfer(msg.value);
+    function _forwardFunds(uint256 _weiAmount) internal {
+        _wallet.transfer(_weiAmount);
     }
 }

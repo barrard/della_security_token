@@ -10,7 +10,7 @@ contract ERC777TokensRecipient_proto {
         address from,
         address to,
         uint amount,
-        bytes calldata userData,
-        bytes calldata operatorData
-    ) external;
+        bytes memory userData,
+        bytes memory operatorData
+    ) public;
 }

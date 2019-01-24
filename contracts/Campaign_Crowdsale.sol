@@ -41,8 +41,8 @@ contract Campaign_Crowdsale is RefundableCrowdsale, ERC820Client{
     address ERC820Registry_Address
   )
     Crowdsale(wei_token_rate, wallet, token_address)
-    RefundableCrowdsale(goal_in_wei)
     TimedCrowdsale(time_limit)
+    RefundableCrowdsale(goal_in_wei, wallet)
     ERC820Client(ERC820Registry_Address)
     public
   {
@@ -85,7 +85,7 @@ contract Campaign_Crowdsale is RefundableCrowdsale, ERC820Client{
     bytes memory _userData,
     bytes memory _operatorData) public{
       /* Tokens Received should only be from the inital minting */
-      require(_from == address(0), "Only receive tokens from minting frocess, i.e. _From address 0x0");
+      require(_from == address(0), "Only receive tokens from minting process, i.e. _From address 0x0");
 
       emit Receive_It(
         _operator,

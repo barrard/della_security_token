@@ -1,18 +1,18 @@
 pragma solidity ^0.5.0;
 
-import "./IERC1594.sol";
+// import "./IERC1594.sol";
 import "../ERC777/examples/ReferenceToken.sol";
 import "../OZ_basics/math/KindMath.sol";
 // import "../../OZ_basics/ownership/Ownable.sol";
-import "./IERC1644.sol";
+// import "./IERC1644.sol";
 import "./ERC1644Controllable.sol";
-import "./IERC1643.sol";
+// import "./IERC1643.sol";
 
 
 /**
  * @title Standard implementation of ERC1594 (Subset of ERC1400 https://github.com/ethereum/EIPs/issues/1411)
  */
-contract ERC1400 is ERC1644Controllable, IERC1644, IERC1643, IERC1594, ERC777ReferenceToken {
+contract ERC1400 is ERC1644Controllable, /* IERC1644, IERC1643, IERC1594, */ ERC777ReferenceToken {
 
     // Variable which tells whether issuance is ON or OFF forever
     // Implementers need to implement one more function to reset the value of `issuance` variable
@@ -34,6 +34,36 @@ contract ERC1400 is ERC1644Controllable, IERC1644, IERC1643, IERC1594, ERC777Ref
     mapping(bytes32 => uint256) internal _docIndexes;
     // Array use to store all the document name present in the contracts
     bytes32[] _docNames;
+
+    // Issuance / Redemption Events
+    event Issued(address indexed _operator, address indexed _to, uint256 _value, bytes _data);
+    event Redeemed(address indexed _operator, address indexed _from, uint256 _value, bytes _data);
+
+
+    // Document Events
+    event DocumentRemoved(bytes32 indexed _name, string _uri, bytes32 _documentHash);
+    event DocumentUpdated(bytes32 indexed _name, string _uri, bytes32 _documentHash);
+
+
+        // Controller Events
+    event ControllerTransfer(
+        address _controller,
+        address indexed _from,
+        address indexed _to,
+        uint256 _value,
+        bytes _data,
+        bytes _operatorData
+    );
+
+    event ControllerRedemption(
+        address _controller,
+        address indexed _tokenHolder,
+        uint256 _value,
+        bytes _data,
+        bytes _operatorData
+    );
+
+
     
     /// Constructor
     constructor(       

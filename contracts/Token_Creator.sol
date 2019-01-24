@@ -29,7 +29,7 @@ contract Token_Creator {
       _name,
       _symbol,
       _granularity,
-      _Della_address
+      _Della_address /* controller */
       /* For testing only */
       ,ERC820Registry_Address);
       new_token.transferOwnership(_deployer_address);

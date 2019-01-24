@@ -38,8 +38,8 @@ contract Data_Storage is Ownable{
   }
 
   /* Makaging tokens mapping to campaigns */
-  mapping(address=>address) private _campaign_to_token;
-  mapping(address=>address) private _token_to_campaign;
+  mapping(address=>address) private _campaign_for_token;
+  mapping(address=>address) private _token_for_campaign;
 
 
 /* Restricted token managment */
@@ -70,6 +70,8 @@ contract Data_Storage is Ownable{
     require(_can_write_data[msg.sender], "You dont have write access");
     _;
   }
+
+
   /* Set address to have given write access to the data store */
   function set_write_access(
     address writer_address, 
@@ -149,55 +151,71 @@ contract Data_Storage is Ownable{
     return terms_signed;
   }
 
-
+/* Add the token and campaign addresses in storage and arrays */
   function add_token_and_campaign(address token_address, address campaign_address) public write_access{
     _campaign_address_list.push(campaign_address);
     _token_address_list.push(token_address);
-    _campaign_to_token[campaign_address] = token_address;
-    _token_to_campaign[token_address] = campaign_address;
+    _campaign_for_token[token_address] = campaign_address;
+    _token_for_campaign[campaign_address] = token_address ;
     _tokenized_campaign_count++;
     _add_controller_for(token_address, this.owner());
 
   }
 
-  function set_token_to_campaign(address token_address, address campaign_address) public write_access{
-    _token_to_campaign[token_address] = campaign_address;
+  /* Get campaign from the array by index */
+  function get_campaign(uint _index) public view returns(address){
+    return _campaign_address_list[_index];
   }
 
-  function get_token_to_campaign(address token_address) public view returns(address){
-    return _token_to_campaign[token_address];
+  /* Get token from the array by index */
+  function get_token(uint _index) public view returns(address){
+    return _token_address_list[_index];
   }
 
-  function set_campaign_to_token(address campaign_address, address token_address) public write_access{
-    _campaign_to_token[campaign_address] = token_address;
+  /* Get the campaign for given token */
+  function get_campaign_for_token(address token_address) public view returns(address){
+    return _campaign_for_token[token_address];
+  }
+  /* Get the token for given campaign */
+  function get_token_for_campaign(address campaign_address) public view returns(address){
+    return _token_for_campaign[campaign_address];
   }
 
-  function get_campaign_to_token(address campaign_address) public view returns(address){
-    return _campaign_to_token[campaign_address];
+  /* Set token for campaign */
+  function set_token_for_campaign(address token_address, address campaign_address) public write_access{
+    _token_for_campaign[campaign_address] = token_address;
   }
 
+  /* Set token for campaign */
+  function set_campaign_for_token(address campaign_address, address token_address) public write_access{
+    _campaign_for_token[token_address] = campaign_address;
 
+  }
 
+  /* Set terms agreement signed to true, required to start a Campaign or invest*/
   function set_terms_and_agreement_signed(address investor_address, string memory name, string memory IP) public write_access{
     _terms_and_agreement_signed[investor_address] = true;
     _user_signature[investor_address] = User_Signature(name, IP, block.timestamp);
   }
 
+  /* Get the trems agree status */
   function get_terms_and_agreement_signed(address investor_address) public view returns(bool){
     return _terms_and_agreement_signed[investor_address];
   }
 
 
 
-
+  /* Mark investor as authorized to receive/send tokens */
   function set_authorized_investor(address investor_address, bool flag) public write_access{
     _authorized_investors[investor_address] = flag;
   }
 
+  /* Get status of authorized investor */
   function get_authorized_investor(address investor_address) public view returns(bool){
     return _authorized_investors[investor_address];
   }
 
+  /* Set campaign to enable token trading */
   function set_enabled_campaign(address capaign_address, bool flag) public write_access{
     _enabled_campaigns[capaign_address] = flag;
   }

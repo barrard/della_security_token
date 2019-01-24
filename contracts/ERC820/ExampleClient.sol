@@ -8,7 +8,7 @@ contract ExampleClient is ERC820Client {
     address private owner;
 
     constructor() public {
-        setInterfaceImplementation("ExampleClient", address(this));
+        // setInterfaceImplementation("ExampleClient", address(this));
         owner = msg.sender;
     }
 

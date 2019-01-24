@@ -15,7 +15,8 @@ contract FinalizableCrowdsale is TimedCrowdsale {
 
   event CrowdsaleFinalized();
 
-  constructor() internal {
+  constructor() 
+  internal {
     _finalized = false;
   }
 
