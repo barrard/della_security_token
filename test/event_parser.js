@@ -57,7 +57,7 @@ function parse_logs(logs) {
   logs.forEach(log => {
     // logger.log(log)
     let topics = log.topics
-    let func = topics[0]//first item in topics is the hash function signature
+    let func = topics[0]//first item in topics is the hashed function signature
     // logger.log(func)
     //find func in hash map
     for (let event in hash_map) {

@@ -23,21 +23,25 @@ var ERC820Registry = artifacts.require("./ERC820Registry.sol");
 
 contract('Campaign_Deployer', async (accounts)=>{
  try {
+   logger.log({accounts})
    one = accounts[0]
    two = accounts[1]
    three = accounts[2]
    four = accounts[3]
    five = accounts[4]
 
+
    let Della_inst = await Della.deployed();
    let Data_Storage_inst = await Data_Storage.deployed();
-   let eth_price_oracle = await Eth_price_Oracle.deployed();
+   let eth_price_oracle_inst = await Eth_price_Oracle.deployed();
    let Token_Creator_inst = await Token_Creator.deployed()
    let ERC820Registry_inst = await ERC820Registry.deployed()
    let Campaign_Deployer_inst = await Campaign_Deployer.deployed()
 
    let ERC820Registry_addr = await ERC820Registry_inst.address
    let Della_addr = await Della_inst.address
+   let della_owner = await Della_inst.owner();
+   logger.log({della_owner})
    logger.log(`~~~~~~~~~   TEST    ~~~~~~~~~~~~~`.cyan)
 
    let campaign_deployer_addr = Campaign_Deployer_inst.address
@@ -55,32 +59,28 @@ contract('Campaign_Deployer', async (accounts)=>{
    let sign_agreement_3 = await Della_inst.sign_terms_and_agreement("three", "333.333.333.333", {from:three})
    let sign_agreement_4 = await Della_inst.sign_terms_and_agreement("four", "4444.4444.4444.4444", {from:four})
    let sign_agreement_5 = await Della_inst.sign_terms_and_agreement("five", "555.555.555.555", {from:five})
-  //  logger.log(sign_agreement)
+   let USD_GOAL = 10000
+   logger.log(`-----------------   Test Campaign goal $${USD_GOAL}.00   ----------------------`)
 
-  //  let tc = await Token_Creator_inst.create_token('name', 'symbol', new web3.utils.BN('1000000000000000000'), ERC820Registry_addr);
-  //  logger.log(tc)
-  //  event_parser.parse_logs(tc.receipt.rawLogs)
-  // let cal_mul = await Campaign_Deployer_inst.cal_Multiple(new web3.utils.BN('20000000000000000000'))
-  // logger.log(cal_mul)
-  // logger.log(cal_mul[0])
-  // logger.log(cal_mul['0'])
-  // logger.log(cal_mul['0'].toString())
-  // logger.log(cal_mul['1'].toString())
-  // //   logger.log(token_made)
-  // logger.log(`FFUUUCCCKKK TTTHIIISSSS`)
-
-
-  
+   let test_cal = await Campaign_Deployer_inst.
+  _calculate_token_supply_and_rate(USD_GOAL)
+  logger.log(test_cal[0].toString())
+  logger.log(test_cal[1].toString())
+  logger.log(test_cal[2].toString())
+  logger.log(test_cal[3].toString())
+  logger.log(test_cal[4].toString())
+// return
     let deploy_first_campaign_transaction = await Della_inst.make_tokenized_campaign(
-     1000,//uint goal, in USD? 
+     USD_GOAL,//uint goal, in USD? 
      one,//address wallet, 
-     10000//uint256 time_limit, in seconds
+     2//uint256 time_limit, in seconds
    , {
      from:one
    })
 
+
    
-   logger.log(deploy_first_campaign_transaction)
+  //  logger.log(deploy_first_campaign_transaction)
   //  logger.log(deploy_first_campaign_transaction.logs)
   //  logger.log(deploy_first_campaign_transaction.receipt.rawLogs)
   //  logger.log(deploy_first_campaign_transaction.logs)
@@ -154,16 +154,17 @@ contract('Campaign_Deployer', async (accounts)=>{
    logger.log({first_token_decimals})
    // logger.log(first_Campaign_Crowdsale)
    // logger.log(web3._extend.utils.toWei(1, 'ether'))//1000000000000000000                  3597122302158273381
-   var token_count = new web3.utils.BN(3)
+   var token_count = new web3.utils.BN(49)
    let val_for_tokens = rate.mul(token_count)
    logger.log(`Val for tokens is ${val_for_tokens}`)
 
    /* AUTHORIZE THIS USER */
-   Data_Storage_inst.set_authorized_investor(one, true)
-   Data_Storage_inst.set_authorized_investor(two, true)
-   Data_Storage_inst.set_authorized_investor(three, true)
-   Data_Storage_inst.set_authorized_investor(four, true)
-   Data_Storage_inst.set_authorized_investor(five, true)
+   let investor_auth = await Della_inst.set_authorized_investor(one, true, {from:one})
+   await Della_inst.set_authorized_investor(two, true, {from:one})
+   await Della_inst.set_authorized_investor(three, true, {from:one})
+   await Della_inst.set_authorized_investor(four, true, {from:one})
+   await Della_inst.set_authorized_investor(five, true, {from:one})
+   logger.log({investor_auth})
    // Data_Storage_inst.set_authorized_investor(three, true)
    var BN = web3.utils.BN
    let granularity = await first_Della_Security_Token.granularity()
@@ -172,28 +173,28 @@ contract('Campaign_Deployer', async (accounts)=>{
 
    logger.log(`------------------------------  PURCHASE ${token_count} TOKENS  ------------------------------------`)
    let buy_token_receipt = await first_Campaign_Crowdsale.sendTransaction({from:one, value: val_for_tokens})
-   await M.log_eth_balance(first_campaign_address, 'first_campaign_address')
+  //  await M.log_eth_balance(first_campaign_address, 'first_campaign_address')
 
    let buy_token_receipt_2 = await first_Campaign_Crowdsale.sendTransaction({from:two, value: val_for_tokens})
-   await M.log_eth_balance(first_campaign_address, 'first_campaign_address')
+  //  await M.log_eth_balance(first_campaign_address, 'first_campaign_address')
 
    let buy_token_receipt_3 = await first_Campaign_Crowdsale.sendTransaction({from:three, value: val_for_tokens})
-   await M.log_eth_balance(first_campaign_address, 'first_campaign_address')
+  //  await M.log_eth_balance(first_campaign_address, 'first_campaign_address')
 
    let buy_token_receipt_4 = await first_Campaign_Crowdsale.sendTransaction({from:four, value: val_for_tokens})
-   await M.log_eth_balance(first_campaign_address, 'first_campaign_address')
+  //  await M.log_eth_balance(first_campaign_address, 'first_campaign_address')
 
-   let buy_token_receipt_5 = await first_Campaign_Crowdsale.sendTransaction({from:five, value: val_for_tokens})
+  //  let buy_token_receipt_5 = await first_Campaign_Crowdsale.sendTransaction({from:five, value: val_for_tokens})
    await M.log_eth_balance(first_campaign_address, 'first_campaign_address')
 
    logger.log('buy_token_receipt'.green)
-   logger.log(buy_token_receipt)
-   logger.log({buy_token_receipt_2,
-    buy_token_receipt_3,
-    buy_token_receipt_4,
-    buy_token_receipt_5})
+  //  logger.log(buy_token_receipt)
+  //  logger.log({buy_token_receipt_2,
+  //   buy_token_receipt_3,
+  //   buy_token_receipt_4,
+    logger.log({buy_token_receipt_4})
   //  event_parser.parse_logs(buy_token_receipt.receipt.logs)
-   event_parser.parse_logs(buy_token_receipt.receipt.rawLogs)
+   event_parser.parse_logs(buy_token_receipt_4.receipt.rawLogs)
    event_parser.parse_token_purchase(buy_token_receipt.logs)
    //Loging a token balance
    M.log_token_balance(first_Della_Security_Token, 'first_Della_Security_Token', first_campaign_address, 'first_campaign_address')    
@@ -218,14 +219,14 @@ contract('Campaign_Deployer', async (accounts)=>{
    await M.log_eth_balance(escrow_address, 'escrow_address')
    
    var total_spend_on_tokens = new BN(new BN(one_eth_balance_before).sub(new BN(one_eth_balance_after)))
-   var tx_cost = new BN(total_spend_on_tokens.sub((new BN)))
+   var tx_cost = new BN(total_spend_on_tokens.sub((new BN(val_for_tokens))))
 
    total_spend_on_tokens = web3.utils.fromWei(total_spend_on_tokens, 'ether')
    // total_spend_on_tokens=total_spend_on_tokens.toString()
 
    
    tx_cost = new BN(web3.utils.fromWei(tx_cost, 'ether'))
-   // tx_cost=tx_cost.toNumber()
+   tx_cost = tx_cost.toString()
    
    val_for_tokens = new BN(web3.utils.fromWei(new BN(val_for_tokens), 'ether'))
    val_for_tokens = val_for_tokens.toString()
@@ -259,32 +260,33 @@ contract('Campaign_Deployer', async (accounts)=>{
   //  await Data_Storage_inst.set_enabled_campaign(first_campaign_address, true, {from:one});
 
 //transfer to another account...
-
-
 var transfer_to_two = await first_Della_Security_Token.transfer(two, web3.utils.toWei(new BN(3), "ether"), {from:one})
 /* SHOULD FAIL GRANULARITY TEST */
 // let transfer_to_two = await first_Della_Security_Token.transfer(two, 10, {from:one})
 // logger.log({transfer_to_two})
-   // event_parser.parse_logs(transfer_to_two.receipt.logs)
+   event_parser.parse_logs(transfer_to_two.receipt.rawLogs)
 
 M.log_token_balance(first_Della_Security_Token, 'first_Della_Security_Token', one, 'account one')    
 M.log_token_balance(first_Della_Security_Token, 'first_Della_Security_Token', two, 'account two')    
+M.log_token_balance(first_Della_Security_Token, 'first_Della_Security_Token', three, 'account three')    
 
 /* CONTROLLER TRANSFERS ERC1644 */
-let is_controllable = await first_Della_Security_Token.isControllable()
-logger.log({is_controllable})
-var can_transfer = await first_Della_Security_Token.controllerTransfer( 
- two,  three, 
+// let is_controllable = await first_Della_Security_Token.isControllable()
+// logger.log({is_controllable})
+var can_transfer = await Della_inst.controlled_transfer( 
+  first_token_address,/* Token address */
+ two, /* _from */ three, /* _to */
  // 1,//should fail granularity test
- web3.utils.toWei(new BN(1), 'ether'), //1 token @ 1*10^18
- web3.utils.fromAscii("TEST!!"),  
- web3.utils.fromAscii("TEST!!"),
- {from:accounts[0]}
+ web3.utils.toWei(new BN(4), 'ether'), //1 token @ 1*10^18
+ web3.utils.fromAscii("OPERATOR TEST!!")
+ ,
+ {from:one}
 )
 
 // can_transfer = can_transfer.toNumber()
-// logger.log({can_transfer})    
-logger.log(can_transfer.logs)
+logger.log({can_transfer})    
+logger.log(can_transfer.receipt.rawLogs)
+event_parser.parse_logs(can_transfer.receipt.rawLogs)
 M.log_token_balance(first_Della_Security_Token, 'first_Della_Security_Token', one, 'account one')    
 M.log_token_balance(first_Della_Security_Token, 'first_Della_Security_Token', two, 'account two')    
 M.log_token_balance(first_Della_Security_Token, 'first_Della_Security_Token', three, 'account three')    
@@ -294,21 +296,71 @@ var doc_name = web3.utils.toHex("doc name");
 var doc_uri = "www.google.com"
 var doc_hash = web3.utils.toHex('Document text')
 logger.log({doc_hash, doc_name, doc_uri})
-var setting_document_resp = await first_Della_Security_Token.setDocument(doc_name, doc_uri, doc_hash, {from:one});
+var setting_document_resp = await Della_inst.setDocument(
+     first_token_address, doc_name, doc_uri, doc_hash, {from:one});
  logger.log({setting_document_resp})
 
-// event_parser.parse_logs(can_transfer.receipt.logs)
-//Try to transfer tokens to a smart contract
-   // let token_transfer_atempt = await first_Della_Security_Token.transfer(first_campaign_address, 10, {from:one})
-   // logger.log({token_transfer_atempt})
-   // event_parser.parse_logs(token_transfer_atempt.receipt.logs)
-  
+ /* Request Refunds */
+ await setTimeout(async () => {
+  logger.log('WAITT!!'.red)
+  try {
+    /* Della balance should be 4 */
+    M.log_token_balance(first_Della_Security_Token, 'first_Della_Security_Token', Della_addr, 'Della')    
+    var goal = await first_Campaign_Crowdsale.goal();
+        goal = goal.toString();
+    var wei_raised = await first_Campaign_Crowdsale.weiRaised()
+        wei_raised = wei_raised.toString()
+    logger.log({wei_raised, goal})
+        /* Total value raised USD? */
+        var rate = await first_Campaign_Crowdsale.rate()
+        var eth_price = await eth_price_oracle_inst.get_eth_price()
+        var eth_P = eth_price[0].toString()
+        logger.log({eth_P})
+        logger.log({eth_price})
+        let eth_rasied = web3.utils.fromWei(new BN(wei_raised), 'ether')
+        logger.log({eth_rasied})
+        let USDRaised = eth_P*ethRaised;
+        logger.log({USDRaised})
 
-   // get_known_addresses
-   // let known_addresses = await first_Della_Security_Token.get_known_addresses()
-   // logger.log({known_addresses})
-   // let rtoken = await first_Della_Security_Token.get_rToken_service()
-   // logger.log({rtoken})
+
+    /* Testing Refunds */
+    // logger.log(`Eth balance before REFUND`.yellow)
+    // M.log_eth_balance(one, 'one');
+
+    // let one_refund = await first_Campaign_Crowdsale.claimRefund(one)
+    // M.log_eth_balance(one, 'one');
+    // logger.log(`Eth balance after REFUND`.green)
+  } catch (err) {
+    logger.log('err'.bgRed)
+    logger.log(err)
+  }
+}, 2000);
+
+/* Run Full campaign, and trade tokens? */
+let deploy_second_campaign_transaction = await Della_inst.make_tokenized_campaign(
+  1000,//uint goal, in USD? 
+  one,//address wallet, 
+  1//uint256 time_limit, in seconds
+, {
+  from:one
+})
+
+
+
+//  logger.log(deploy_second_campaign_transaction)
+//  logger.log(deploy_second_campaign_transaction.logs)
+//  logger.log(deploy_second_campaign_transaction.receipt.rawLogs)
+//  logger.log(deploy_second_campaign_transaction.logs)
+event_parser.parse_logs(deploy_second_campaign_transaction.receipt.rawLogs)
+
+var {campaign_address, token_address, wallet_address} = event_parser.parse_new_campaign_details(deploy_second_campaign_transaction.logs)
+let second_campaign_address = campaign_address
+let second_token_address = token_address
+
+
+logger.log({second_campaign_address, second_token_address})
+let second_Campaign_Crowdsale = await Campaign_Crowdsale.at(second_campaign_address)
+let second_Della_Security_Token = await Della_Security_Token.at(second_token_address)
 
 
  } catch (err) {

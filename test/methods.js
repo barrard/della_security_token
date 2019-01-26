@@ -17,9 +17,9 @@ module.exports = {
   async log_token_balance(token, token_name, addr, addr_name){
     var balance = await token.balanceOf(addr);
 
-    let BN = web3.utils.BN;
+    // let BN = web3.utils.BN;
 
-    let one_ether = new BN(web3.utils.toWei('1', 'ether'))
+    // let one_ether = new BN(web3.utils.toWei('1', 'ether'))
     // logger.log(web3.utils.isBN(one_ether))
     // balance = balance.div(one_ether)
     // logger.log({balance})//100.000000000000000000

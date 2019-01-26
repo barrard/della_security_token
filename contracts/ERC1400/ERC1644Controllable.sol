@@ -17,7 +17,7 @@ contract ERC1644Controllable is Ownable {
 
     // Modifier to check whether the msg.sender is authorised or not 
     modifier onlyController() {
-        require(msg.sender == controller, "Not Authorised");
+        require(msg.sender == controller, "Not Authorised Controller");
         _;
     }
 

@@ -18,6 +18,13 @@ import "../../OZ_basics/math/SafeMath.sol";
 import "../ERC777TokensSender.sol";
 import "../ERC777TokensRecipient.sol";
 
+contract _Della {
+  function is_authorized_investor(address user_address)public view returns (bool);
+  function campaign_is_tradeable(address token_address, address _from) public returns (bool);
+
+   
+}
+
 
 contract ERC777ReferenceToken is Ownable, /* ERC20Token_iface, */ /* ERC777Token_iface, */ ERC820Client {
     using SafeMath for uint256;
@@ -26,6 +33,8 @@ contract ERC777ReferenceToken is Ownable, /* ERC20Token_iface, */ /* ERC777Token
     string private mSymbol;
     uint256 private mGranularity;
     uint256 private mTotalSupply;
+
+    _Della della;
 
     bool private mErc20compatible;
 
@@ -60,7 +69,8 @@ contract ERC777ReferenceToken is Ownable, /* ERC20Token_iface, */ /* ERC777Token
     constructor(
         string memory _name,
         string memory _symbol,
-        uint256 _granularity
+        uint256 _granularity,
+        address Della_Address/* to query whilte list */
         /* for testing only */
         ,address ERC820Registry_Address
     )
@@ -73,6 +83,7 @@ contract ERC777ReferenceToken is Ownable, /* ERC20Token_iface, */ /* ERC777Token
         mErc20compatible = true;
         require(_granularity >= 1, "Granularity must be > 1");
         mGranularity = _granularity;
+        della = _Della(Della_Address);
 
         setInterfaceImplementation("ERC20Token", address(this));
         setInterfaceImplementation("ERC777Token", address(this));
@@ -280,8 +291,7 @@ contract ERC777ReferenceToken is Ownable, /* ERC20Token_iface, */ /* ERC777Token
     /// @notice Internal function that ensures `_amount` is multiple of the granularity
     /// @param _amount The quantity that want's to be checked
     function requireMultiple(uint256 _amount) internal view {
-        require(true);
-        // require(_amount.div(mGranularity).mul(mGranularity) != _amount, "this isnt a multiple of the granularity");
+        require(_amount.div(mGranularity).mul(mGranularity) == _amount, "this isnt a multiple of the granularity");
     }
 
     /// @notice Check whether an address is a regular address or not.
@@ -316,6 +326,9 @@ contract ERC777ReferenceToken is Ownable, /* ERC20Token_iface, */ /* ERC777Token
         internal
     {
         requireMultiple(_amount);
+        /* Ensure the _to address is approved to recive security token */
+        require(della.campaign_is_tradeable(address(this), _from), "Token is not tradeable");
+        require(della.is_authorized_investor(_to), "Reciever not authorized");
 
         callSender(_operator, _from, _to, _amount, _userData, _operatorData);
 

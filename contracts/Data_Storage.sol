@@ -80,66 +80,66 @@ contract Data_Storage is Ownable{
   }
 
   /* set the rights of address to have access to edit documents for given token address */
-  function set_document_manager(
-    address document_manager, 
-    address token_address, 
-    bool flag) public onlyOwner {
-    _can_edit_documents_for[document_manager][token_address] = flag;
-  }
+//   function set_document_manager(
+//     address document_manager, 
+//     address token_address, 
+//     bool flag) public onlyOwner {
+//     _can_edit_documents_for[document_manager][token_address] = flag;
+//   }
 
-/* Get document doc_name for given token address */
-  function get_document_to_token(
-    address token_address, 
-    bytes32 doc_name
-    ) 
-    public view returns (string memory, bytes32, uint256) 
-  {
-    Doc memory doc = _token_document[token_address][doc_name];
-    return (doc.docURI, doc.docHash, doc.modified);
-  }
+// /* Get document doc_name for given token address */
+//   function get_document_to_token(
+//     address token_address, 
+//     bytes32 doc_name
+//     ) 
+//     public view returns (string memory, bytes32, uint256) 
+//   {
+//     Doc memory doc = _token_document[token_address][doc_name];
+//     return (doc.docURI, doc.docHash, doc.modified);
+//   }
 
-/* Attatch document to given token address */
-  function add_document_to_token(
-    address document_setter,
-    address token_address,
-    bytes32 doc_name, 
-    string memory doc_uri, 
-    bytes32 doc_hash
-    ) 
-    public only_document_setter(document_setter, token_address){
-    Doc memory doc;
-    doc.docName = doc_name;
-    doc.docURI = doc_uri;
-    doc.docHash = doc_hash;
-    doc.modified = block.timestamp;
-    doc.id = _all_token_documents[token_address].length;
+// /* Attatch document to given token address */
+//   function add_document_to_token(
+//     address document_setter,
+//     address token_address,
+//     bytes32 doc_name, 
+//     string memory doc_uri, 
+//     bytes32 doc_hash
+//     ) 
+//     public only_document_setter(document_setter, token_address){
+//     Doc memory doc;
+//     doc.docName = doc_name;
+//     doc.docURI = doc_uri;
+//     doc.docHash = doc_hash;
+//     doc.modified = block.timestamp;
+//     doc.id = _all_token_documents[token_address].length;
 
-    _all_token_documents[token_address].push(doc);
-    _token_document[token_address][doc_hash] = doc;
+//     _all_token_documents[token_address].push(doc);
+//     _token_document[token_address][doc_hash] = doc;
 
-  }
-/* Get list of contrellers for given token address */
-  function get_controllers_for(address token_address) public view returns(address[] memory){
-    return _controllers_for[token_address];
-  }
+//   }
+// /* Get list of contrellers for given token address */
+//   function get_controllers_for(address token_address) public view returns(address[] memory){
+//     return _controllers_for[token_address];
+//   }
 
-/* check is token address can be controlled by said controller address */
-  function is_controller_for(address token_address, address controller_address) public view returns(bool){
-    // return true;
-    return _is_controller_for[token_address][controller_address];
-  }
+// /* check is token address can be controlled by said controller address */
+//   function is_controller_for(address token_address, address controller_address) public view returns(bool){
+//     // return true;
+//     return _is_controller_for[token_address][controller_address];
+//   }
 
-/* Add controller rights to controller address for token address */
-  function add_controller_for(address token_address, address controller_address) public onlyOwner{
-    _add_controller_for(token_address, controller_address);
-  }
+// /* Add controller rights to controller address for token address */
+//   function add_controller_for(address token_address, address controller_address) public onlyOwner{
+//     _add_controller_for(token_address, controller_address);
+//   }
   
 
-  /* INTERNAL */
-  function _add_controller_for(address token_address, address controller_address) internal{
-    _is_controller_for[token_address][controller_address] = true;
-    _controllers_for[token_address].push(controller_address);
-  }
+//   /* INTERNAL */
+//   function _add_controller_for(address token_address, address controller_address) internal{
+//     _is_controller_for[token_address][controller_address] = true;
+//     _controllers_for[token_address].push(controller_address);
+//   }
   
   function get_tokenized_campaign_count() view public returns(uint){
     return _tokenized_campaign_count;
@@ -158,7 +158,7 @@ contract Data_Storage is Ownable{
     _campaign_for_token[token_address] = campaign_address;
     _token_for_campaign[campaign_address] = token_address ;
     _tokenized_campaign_count++;
-    _add_controller_for(token_address, this.owner());
+    // _add_controller_for(token_address, this.owner());
 
   }
 

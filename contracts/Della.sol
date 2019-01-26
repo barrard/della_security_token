@@ -1,6 +1,8 @@
 pragma solidity ^0.5.0;
 
 import './OZ_basics/ownership/Ownable.sol';
+import './ERC820/ERC820Client.sol';
+
 
 contract Campaign_Deployer_interface{
   function create_campaign(
@@ -9,14 +11,34 @@ contract Campaign_Deployer_interface{
 }
 
 contract Data_Storage_Contract{
-  function add_token_and_campaign(address token_address, address campaign_address) external{}
-  function get_terms_and_agreement_signed(address investor_address) external view returns(bool){}
-  function set_terms_and_agreement_signed(address investor_address, string calldata name, string calldata IP) external{}
-  function can_start_campaign(address investor_address) view external returns(bool){}
+  function add_token_and_campaign(address token_address, address campaign_address) external;
+  function get_terms_and_agreement_signed(address investor_address) external view returns(bool);
+  function set_terms_and_agreement_signed(address investor_address, string calldata name, string calldata IP) external;
+  function can_start_campaign(address investor_address) view external returns(bool);
+  function get_authorized_investor(address investor_address) external view returns(bool);
+  function set_authorized_investor(address investor_address, bool flag) external;
+  function get_campaign_for_token(address token_address) public view returns(address);
 
 }
 
-contract Della is Ownable {
+contract Della_campaign {
+  function finalized() public view returns (bool);
+  function goalReached() public view returns (bool);
+
+
+
+}
+
+contract della1400_token_iface{
+  function controllerTransfer(address _from, address _to, uint256 _value, bytes calldata _data, bytes calldata _operatorData) external;
+  function setDocument(
+        bytes32 _name, 
+        string calldata _uri, 
+        bytes32 _documentHash) 
+        external;
+}
+
+contract Della is ERC820Client, Ownable {
 
   address private _campaign_deployer_address;
   address private _data_storage_address;
@@ -39,6 +61,40 @@ contract Della is Ownable {
     address indexed fundraiser_address,
     string name
   );
+  event Receive_It(
+    address operator,
+    address indexed from,
+    address indexed to,
+    uint indexed amount,
+    bytes userData,
+    bytes operatorData);
+
+  constructor(address ERC820Registry_Address)
+    ERC820Client(ERC820Registry_Address)
+  public {
+    setInterfaceImplementation('ERC777TokensRecipient', address(this));
+    setInterfaceImplementation('ERC777TokensSender', address(this));
+  }
+
+  /* Only receive tokens from 0x0 address */
+  function tokensReceived(
+    address _operator, 
+    address _from, 
+    address _to, 
+    uint _amount,
+    bytes memory _userData,
+    bytes memory _operatorData) public{
+      /* Tokens Received should only be from the inital minting */
+      require(_from == address(0), "Only receive tokens from minting process, i.e. _From address 0x0");
+
+      emit Receive_It(
+        _operator,
+        _from,
+        _to,
+        _amount,
+        _userData,
+        _operatorData);
+  }
 
 
 
@@ -89,9 +145,55 @@ contract Della is Ownable {
       block.timestamp,
       msg.sender,
       name);
+  }
 
+  function set_authorized_investor(address investor_address, bool flag) public onlyOwner {
+    Data_Storage_Contract data_storage = Data_Storage_Contract(_data_storage_address);
+    data_storage.set_authorized_investor(investor_address, flag);
 
   }
+
+  function is_authorized_investor(address investor_address)
+    public view returns(bool){
+      /* check the data storage */
+      Data_Storage_Contract data_storage = Data_Storage_Contract(_data_storage_address);
+      return data_storage.get_authorized_investor(investor_address);
+  }
+
+  function campaign_is_tradeable(address token_address, address _from) public returns (bool){
+    Data_Storage_Contract data_storage = Data_Storage_Contract(_data_storage_address);
+    /* Check is this token is being sent FROM the campaign, allow transfer from campaign */
+    address campaign_address = data_storage.get_campaign_for_token(token_address);
+    if(_from == campaign_address)return true;
+    /* Check is the campaign is complete */
+    Della_campaign campaign = Della_campaign(campaign_address);
+    if(campaign.finalized() && campaign.goalReached()) return true;
+    return false;
+
+  }
+
+  function controlled_transfer(
+    address token_address, 
+    address from, 
+    address to, 
+    uint value, 
+    bytes memory _operatorData) 
+    public onlyOwner {
+    della1400_token_iface token = della1400_token_iface(token_address);
+    token.controllerTransfer(from,  to,  value,  "", _operatorData);
+
+  }
+
+  function setDocument(
+    address token_address,
+    bytes32 _name, 
+    string memory _uri, 
+    bytes32 _documentHash
+    )onlyOwner public {
+      della1400_token_iface token = della1400_token_iface(token_address);
+      token.setDocument(_name,_uri,_documentHash);
+
+    }
 
 
 }

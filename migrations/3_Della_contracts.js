@@ -24,7 +24,7 @@ module.exports = function(deployer, netowrk, accounts) {
   let ERC820Registry_addr = ERC820Registry.address;
 
   /* Deploy Della */
-  deployer.deploy(Della).then(async ()=>{
+  deployer.deploy(Della, ERC820Registry_addr).then(async ()=>{
 /* Deploy Eth Price Oracle */
     await deployer.deploy(Eth_price_Oracle); 
     let Eth_price_Oracle_inst = await Eth_price_Oracle.deployed();

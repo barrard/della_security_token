@@ -12,7 +12,7 @@ contract Della_Security_Token is ERC1400 /* ERC777ReferenceToken */ {
     string memory _name,
     string memory _symbol,
     uint256 _granularity,
-    address _controller
+    address _controller/* This is della_address */
     /* For testing only */
     ,address ERC820Registry_Address
   )

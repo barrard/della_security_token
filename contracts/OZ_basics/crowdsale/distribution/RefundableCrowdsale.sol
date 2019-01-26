@@ -59,6 +59,10 @@ contract RefundableCrowdsale is FinalizableCrowdsale {
    * @param beneficiary Whose refund will be claimed.
    */
   function claimRefund(address payable beneficiary) public {
+    if(!isOpen() && !goalReached()){
+      finalize();
+
+    }
     require(finalized(), "Not yet finailized, cannot refund");
     require(!goalReached(), "Goal was reached, cannot refund");
 

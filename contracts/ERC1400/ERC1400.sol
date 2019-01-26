@@ -36,13 +36,13 @@ contract ERC1400 is ERC1644Controllable, /* IERC1644, IERC1643, IERC1594, */ ERC
     bytes32[] _docNames;
 
     // Issuance / Redemption Events
-    event Issued(address indexed _operator, address indexed _to, uint256 _value, bytes _data);
-    event Redeemed(address indexed _operator, address indexed _from, uint256 _value, bytes _data);
+    event Issued(address indexed _operator, address indexed _to, uint256 indexed _value, bytes _data);
+    event Redeemed(address indexed _operator, address indexed _from, uint256 indexed _value, bytes _data);
 
 
     // Document Events
-    event DocumentRemoved(bytes32 indexed _name, string _uri, bytes32 _documentHash);
-    event DocumentUpdated(bytes32 indexed _name, string _uri, bytes32 _documentHash);
+    event DocumentRemoved(bytes32 indexed _name, string indexed _uri, bytes32 indexed _documentHash);
+    event DocumentUpdated(bytes32 indexed _name, string indexed _uri, bytes32 indexed _documentHash);
 
 
         // Controller Events
@@ -50,7 +50,7 @@ contract ERC1400 is ERC1644Controllable, /* IERC1644, IERC1643, IERC1594, */ ERC
         address _controller,
         address indexed _from,
         address indexed _to,
-        uint256 _value,
+        uint256 indexed _value,
         bytes _data,
         bytes _operatorData
     );
@@ -70,11 +70,11 @@ contract ERC1400 is ERC1644Controllable, /* IERC1644, IERC1643, IERC1594, */ ERC
         string memory _name,
         string memory _symbol,
         uint256 _granularity,
-        address _controller
+        address _controller/* Della_address */
         /* for testing only */
         ,address ERC820Registry_Address) 
         ERC1644Controllable(_controller)
-        ERC777ReferenceToken(_name, _symbol, _granularity, ERC820Registry_Address )
+        ERC777ReferenceToken(_name, _symbol, _granularity, _controller, ERC820Registry_Address )
 
         internal  {
         setInterfaceImplementation("ERC1594Token", address(this));
@@ -92,7 +92,11 @@ contract ERC1400 is ERC1644Controllable, /* IERC1644, IERC1643, IERC1594, */ ERC
      * @param _uri Off-chain uri of the document from where it is accessible to investors/advisors to read.
      * @param _documentHash hash (of the contents) of the document.
      */
-    function setDocument(bytes32 _name, string calldata _uri, bytes32 _documentHash) external onlyOwner {
+    function setDocument(
+        bytes32 _name, 
+        string calldata _uri, 
+        bytes32 _documentHash) 
+        external onlyController {
         require(_name != bytes32(0), "Zero value is not allowed");
         require(bytes(_uri).length > 0, "Should not be a empty uri");
         if (_documents[_name].lastModified == uint256(0)) {
@@ -108,7 +112,9 @@ contract ERC1400 is ERC1644Controllable, /* IERC1644, IERC1643, IERC1594, */ ERC
      * @dev Can only be executed by the owner of the contract.
      * @param _name Name of the document. It should be unique always
      */
-    function removeDocument(bytes32 _name) external onlyOwner {
+    function removeDocument(
+        bytes32 _name) 
+        external onlyController {
         require(_documents[_name].lastModified != uint256(0), "Document should be existed");
         uint256 index = _docIndexes[_name] - 1;
         if (index != _docNames.length - 1) {
@@ -170,7 +176,13 @@ contract ERC1400 is ERC1644Controllable, /* IERC1644, IERC1643, IERC1594, */ ERC
      * @param _operatorData data attached to the transfer by controller to emit in event. (It is more like a reason string 
      * for calling this function (aka force transfer) which provides the transparency on-chain). 
      */
-    function controllerTransfer(address _from, address _to, uint256 _value, bytes calldata _data, bytes calldata _operatorData) external onlyController {
+    function controllerTransfer(
+        address _from, 
+        address _to, 
+        uint256 _value, 
+        bytes calldata _data, 
+        bytes calldata _operatorData) external onlyController {
+        doSend(_from, _to, _value, "", msg.sender, "", false);
         // _transfer(_from, _to, _value);
         emit ControllerTransfer(msg.sender, _from, _to, _value, _data, _operatorData);
     }
@@ -187,7 +199,12 @@ contract ERC1400 is ERC1644Controllable, /* IERC1644, IERC1643, IERC1594, */ ERC
      * @param _operatorData data attached to the transfer by controller to emit in event. (It is more like a reason string 
      * for calling this function (aka force transfer) which provides the transparency on-chain). 
      */
-    function controllerRedeem(address _tokenHolder, uint256 _value, bytes calldata _data, bytes calldata _operatorData) external onlyController {
+    function controllerRedeem(
+        address _tokenHolder, 
+        uint256 _value, 
+        bytes calldata _data,
+        bytes calldata _operatorData) 
+        external onlyController {
         // _burn(_tokenHolder, _value);
         emit ControllerRedemption(msg.sender, _tokenHolder, _value, _data, _operatorData);
     }
@@ -207,7 +224,11 @@ contract ERC1400 is ERC1644Controllable, /* IERC1644, IERC1643, IERC1594, */ ERC
      * for the token contract to interpret or record. This could be signed data authorising the transfer
      * (e.g. a dynamic whitelist) but is flexible enough to accomadate other use-cases.
      */
-    function transferWithData(address _to, uint256 _value, bytes memory _data) public {
+    function transferWithData(
+        address _to, 
+        uint256 _value,
+         bytes memory _data) 
+         public {
         // Add a function to validate the `_data` parameter
         doSend(msg.sender, _to, _value, "", msg.sender, "", false);
     }
