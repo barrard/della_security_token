@@ -203,7 +203,7 @@ contract Crowdsale is ReentrancyGuard {
         address beneficiary, 
         uint256 tokenAmount) 
         internal {
-        _token.send(beneficiary, tokenAmount);
+        _token.send(beneficiary, tokenAmount, "Token Purchase from Crowdsale");
     }
 
     /**

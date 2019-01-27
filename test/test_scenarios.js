@@ -1,0 +1,158 @@
+const M = require('./methods.js');
+const event_parser = require('./event_parser.js');
+const Della_Security_Token = artifacts.require('Della_Security_Token')
+const Campaign_Crowdsale = artifacts.require('Campaign_Crowdsale')
+const RefundEscrow = artifacts.require('RefundEscrow')
+const Della = artifacts.require('Della')
+const Campaign_Deployer = artifacts.require('Campaign_Deployer')
+const Eth_price_Oracle = artifacts.require('Eth_price_Oracle')
+
+module.exports = async ()=> {
+  let Campaign_Deployer_inst = await Campaign_Deployer.deployed()
+  let Della_inst = await Della.deployed();
+  let eth_price_oracle_inst = await Eth_price_Oracle.deployed();
+
+const make_camp = async addr => await Campaign_Crowdsale.at(addr)
+
+
+  return {
+    async make_campaign_and_complete(wallet, goal, users){
+      let {
+        campaign_address,
+        token_address, 
+        wallet_address
+      } = 
+        await this.start_crowdsale(wallet, goal);
+      await this.buy_all_campaign_tokens(campaign_address, users)
+      await this.verify_goal_in_USD(campaign_address)
+
+
+    },
+    async verify_goal_in_USD(campaign_address){
+      let camp = await make_camp(campaign_address)
+      let wei_raised = await camp.weiRaised()
+      var goal = await camp.goal()
+      let goal_reached = await camp.goalReached()
+      let is_finalized = await camp.finalized()
+      logger.log({is_finalized})
+      let is_goal_met = wei_raised >= goal 
+      logger.log({is_goal_met, goal_reached})
+      goal = goal.toString();
+      wei_raised = wei_raised.toString()
+  logger.log({wei_raised, goal})
+      /* Total value raised USD? */
+      // var rate = await camp.rate()
+      var eth_price = await eth_price_oracle_inst.get_eth_price()
+      var eth_P = eth_price[0].toString()
+      logger.log({eth_P})
+      logger.log({eth_price})
+      let eth_rasied = web3.utils.fromWei(new web3.utils.BN(wei_raised), 'ether')
+      logger.log({eth_rasied})
+      let USDRaised = Math.round(eth_P*eth_rasied/100);
+      logger.log({USDRaised})
+
+
+    },
+    async buy_all_campaign_tokens(campaign_address, users_addresses){
+      logger.log(`33333   will this run?`)
+      let campaign_crowdsale = await Campaign_Crowdsale.at(campaign_address)
+      let token_address = await campaign_crowdsale.token_address()
+      let token = await Della_Security_Token.at(token_address);
+      var tokens_remaining = await token.balanceOf(campaign_address);
+      tokens_remaining = web3.utils.fromWei(tokens_remaining, 'ether')//bring the number down
+      let tokens_each = Math.floor(tokens_remaining/users_addresses.length)
+      logger.log({tokens_each})
+      let x = 0;
+      logger.log(this)
+      while(tokens_remaining > 0){
+        logger.log(`looop = ${x}`)
+        let token_count = tokens_remaining > tokens_each ? tokens_each:tokens_remaining
+        logger.log({token_count})
+        await this.buy_campaign_tokens(campaign_address, token_count, users_addresses[x])
+        tokens_remaining -= tokens_each;
+        x++;//users iterator
+      }
+    },
+    async buy_campaign_tokens(campaign_address, token_value, user_address){
+      let campaign_crowdsale = await Campaign_Crowdsale.at(campaign_address)
+      let rate = await campaign_crowdsale.rate()//20000000000000000000
+      rate = new web3.utils.BN(rate);
+      logger.log(`Rate is ${rate}`)
+      logger.log(web3.utils.fromWei(rate, 'ether'))//  35971223021582733
+      logger.log({token_value})
+      logger.log(typeof token_value)
+      let token_count = new web3.utils.BN(token_value)
+      logger.log({token_count})
+      let val_for_tokens = rate.mul(token_count)
+      logger.log({val_for_tokens})
+      logger.log(`Val`.green+` for tokens is `+`${val_for_tokens}.yellow`)
+      logger.log(`User `.blue+`${user_address}`.white+` Buying tokens`)
+      let buy_token_receipt = 
+        await campaign_crowdsale.
+          sendTransaction({
+              from:user_address, value: val_for_tokens
+            });
+      return buy_token_receipt;
+
+    },
+    async check_valid_users(user_list){
+      logger.log(Della_inst)
+
+      let res = await Promise.all(
+        user_list.map(async user =>{
+          let terms = await Della_inst.has_signed_terms_and_agreement(user)
+          let auth = await Della_inst.is_authorized_investor(user)
+          return terms && auth
+        })
+      )
+      logger.log(res)
+
+
+    },
+    async start_crowdsale(wallet_Address, usd_goal){
+      let crowdsale_receipt =  await Della_inst.make_tokenized_campaign(
+        usd_goal,//uint goal, in USD? 
+        wallet_Address,//address wallet, 
+        2//uint256 time_limit, in seconds
+      , {
+        from:wallet_Address
+      })
+      // logger.log(crowdsale_receipt.logs)
+      // event_parser.parse_logs(crowdsale_receipt.receipt.rawLogs)
+      let {
+        campaign_address, token_address, wallet_address
+      } = 
+      event_parser.parse_new_campaign_details(
+        crowdsale_receipt.logs)
+
+        /* ensure a few things */
+
+     
+     
+        
+        //create instance of the first campaign
+        let campaign_crowdsale = await Campaign_Crowdsale.at(campaign_address)
+        let della_security_token = await Della_Security_Token.at(token_address)
+        let escrow_address = await campaign_crowdsale.escrow_address()
+        logger.log({escrow_address})
+        let escrow_inst = await RefundEscrow.at(escrow_address)
+        let bene = await escrow_inst.beneficiary()
+        logger.log({bene})
+
+        return {
+          campaign_address, token_address, wallet_address
+        }
+   
+
+    },
+  
+    async calc_rate(goal_usd){
+      let test_cal = await Campaign_Deployer_inst._calculate_token_supply_and_rate(goal_usd)
+      logger.log(test_cal[0].toString())
+      logger.log(test_cal[1].toString())
+      logger.log(test_cal[2].toString())
+      logger.log(test_cal[3].toString())
+      logger.log(test_cal[4].toString())
+    }
+  }
+}

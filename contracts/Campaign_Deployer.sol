@@ -97,17 +97,6 @@ contract Campaign_Deployer is Ownable {
       (eth_price, , ) = oracle.get_eth_price();
 
 
-
-      // uint rate = TOKEN_RATE.mul(1 ether).div(price);
-      // rate = ceil(rate, 1 szabo);
-      // uint total_token_bits = goal_pennies_per_wei.div(TOKEN_RATE);
-      // uint goal_in_wei = (total_token_bits.div(1 ether)).mul(rate);
-
-      // emit token_cal(goal_in_wei, rate, total_token_bits);
-      // return (goal_in_wei, rate, total_token_bits);
-
-
-
       /* INITIAL TOKEN SUPPLY */
       uint total_token_bits = goal_pennies_per_wei.div(TOKEN_RATE);
       uint total_token_bits_with_tax = total_token_bits.mul(102).div(100);
@@ -118,7 +107,6 @@ contract Campaign_Deployer is Ownable {
       require(total_token_bits.sub(Della_tokens) == total_tokens_minus_della_tax, "We got a math error");
 
 
-
       /* Calc new goal with tax */
       uint new_usd_token_rate = goal_pennies.mul(1 ether).div(total_tokens_minus_della_tax);
 
@@ -127,7 +115,6 @@ contract Campaign_Deployer is Ownable {
       Della_tokens = ceil(Della_tokens, 1 ether);
       total_tokens_minus_della_tax = ceil(total_tokens_minus_della_tax, 1 ether);
       total_token_bits = total_tokens_minus_della_tax.add(Della_tokens);
-
 
       uint goal_in_wei = (total_tokens_minus_della_tax.div(1 ether)).mul(rate);
 
@@ -177,7 +164,7 @@ contract Campaign_Deployer is Ownable {
 
     /* Mint the tokems for the new campaign */
     token.issue(address(new_campaign), total_tokens,  "Initiating Crowdsale with token supply");
-    token.issue(_della_address, della_tokens, "Della Tax");
+    // token.issue(_della_address, della_tokens, "Della Tax");
     /* Transfer ownership of tokens to the new campaign */
     token.transferOwnership(address(new_campaign));
 

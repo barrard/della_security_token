@@ -4,7 +4,7 @@ import './OZ_basics/crowdsale/distribution/RefundableCrowdsale.sol';
 import './ERC820/ERC820Client.sol';
 
 
-contract Campaign_Crowdsale is RefundableCrowdsale, ERC820Client{
+contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
   using SafeMath for uint256;
 
   address private _token_address;

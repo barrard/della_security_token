@@ -14,7 +14,7 @@ var Eth_price_Oracle = artifacts.require("./Eth_price_Oracle.sol");
 var Campaign_Deployer = artifacts.require("./Campaign_Deployer.sol");
 var Token_Creator = artifacts.require("./Token_Creator.sol");
 
-var Restricted_transfer_service = artifacts.require("./Restricted_transfer_service.sol");
+// var Restricted_transfer_service = artifacts.require("./Restricted_transfer_service.sol");
 var Data_Storage = artifacts.require("./Data_Storage.sol");
 
 
@@ -48,9 +48,9 @@ module.exports = function(deployer, netowrk, accounts) {
 
 
 /* Storage and Restricted token logic */
-    await deployer.deploy(Restricted_transfer_service)
-    let Restricted_transfer_service_inst = await Restricted_transfer_service.deployed()
-    let Restricted_transfer_service_addr = await Restricted_transfer_service_inst.address;
+    // await deployer.deploy(Restricted_transfer_service)
+    // let Restricted_transfer_service_inst = await Restricted_transfer_service.deployed()
+    // let Restricted_transfer_service_addr = await Restricted_transfer_service_inst.address;
   
     await deployer.deploy(Data_Storage)
     let Data_Storage_inst = await Data_Storage.deployed();
@@ -63,7 +63,7 @@ module.exports = function(deployer, netowrk, accounts) {
     /* DELLA */ logger.log({Della_addr})
     /* Campaign Deployer */ logger.log({Campaign_Deployer_addr})
     /* Token Creator */ logger.log({Token_Creator_addr})
-    /* Restricted token serbive */ logger.log({Restricted_transfer_service_addr})
+    // /* Restricted token serbive */ logger.log({Restricted_transfer_service_addr})
     /* Della Data */ logger.log({Data_Storage_addr})
 
     /* Register address of services */
@@ -71,7 +71,7 @@ module.exports = function(deployer, netowrk, accounts) {
     await Della_inst.set_crowdsale_deployer_address(Campaign_Deployer_addr)
     //TODO transfer ownership
     await Campaign_Deployer_inst.set_oracle_address(Eth_price_Oracle_addr)
-    await Campaign_Deployer_inst.set_restricted_token_address(Restricted_transfer_service_addr)
+    // await Campaign_Deployer_inst.set_restricted_token_address(Restricted_transfer_service_addr)
     await Campaign_Deployer_inst.set_token_creator_address(Token_Creator_addr)
     
 

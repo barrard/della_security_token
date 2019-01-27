@@ -20,7 +20,8 @@ import "../ERC777TokensRecipient.sol";
 
 contract _Della {
   function is_authorized_investor(address user_address)public view returns (bool);
-  function campaign_is_tradeable(address token_address, address _from) public returns (bool);
+  function campaign_is_tradeable(address token_address, address _from) public view returns (bool);
+  function has_signed_terms_and_agreement(address user_address) public view returns (bool);
 
    
 }
@@ -327,8 +328,9 @@ contract ERC777ReferenceToken is Ownable, /* ERC20Token_iface, */ /* ERC777Token
     {
         requireMultiple(_amount);
         /* Ensure the _to address is approved to recive security token */
+        require(della.has_signed_terms_and_agreement(_to), "Reciever needs to sign Terms and Agreement");
+        require(della.is_authorized_investor(_to) , "Reciever is not authorized");
         require(della.campaign_is_tradeable(address(this), _from), "Token is not tradeable");
-        require(della.is_authorized_investor(_to), "Reciever not authorized");
 
         callSender(_operator, _from, _to, _amount, _userData, _operatorData);
 

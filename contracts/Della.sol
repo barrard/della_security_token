@@ -10,14 +10,14 @@ contract Campaign_Deployer_interface{
   ) public returns (address, address){}
 }
 
-contract Data_Storage_Contract{
+interface Data_Storage_Contract{
   function add_token_and_campaign(address token_address, address campaign_address) external;
   function get_terms_and_agreement_signed(address investor_address) external view returns(bool);
   function set_terms_and_agreement_signed(address investor_address, string calldata name, string calldata IP) external;
   function can_start_campaign(address investor_address) view external returns(bool);
   function get_authorized_investor(address investor_address) external view returns(bool);
   function set_authorized_investor(address investor_address, bool flag) external;
-  function get_campaign_for_token(address token_address) public view returns(address);
+  function get_campaign_for_token(address token_address) external view returns(address);
 
 }
 
@@ -129,13 +129,17 @@ contract Della is ERC820Client, Ownable {
       
     }
 
+/* Set address for the data store */
   function set_data_storage_address(address data_storage_address) public onlyOwner{
     _data_storage_address = data_storage_address;
   }
+
+  /* Sets addres of the campaign Deployer */
   function set_crowdsale_deployer_address(address campaign_deployer_address) public onlyOwner{
     _campaign_deployer_address = campaign_deployer_address;
   }
 
+/* Lets users sign terms and agreement, saved on the data store */
   function sign_terms_and_agreement(string memory name, string memory IP) public {
     Data_Storage_Contract data_storage = Data_Storage_Contract(_data_storage_address);
     bool flag = data_storage.get_terms_and_agreement_signed(msg.sender);
@@ -147,6 +151,15 @@ contract Della is ERC820Client, Ownable {
       name);
   }
 
+  /* Check data store if user has signed terms and agreement */
+  function has_signed_terms_and_agreement(address user_address) public view returns (bool){
+    Data_Storage_Contract data_storage = Data_Storage_Contract(_data_storage_address);
+    bool flag = data_storage.get_terms_and_agreement_signed(user_address);
+    return flag;
+
+  }
+
+  /* Set authenticated users, recorded on data store */
   function set_authorized_investor(address investor_address, bool flag) public onlyOwner {
     Data_Storage_Contract data_storage = Data_Storage_Contract(_data_storage_address);
     data_storage.set_authorized_investor(investor_address, flag);
@@ -157,10 +170,11 @@ contract Della is ERC820Client, Ownable {
     public view returns(bool){
       /* check the data storage */
       Data_Storage_Contract data_storage = Data_Storage_Contract(_data_storage_address);
-      return data_storage.get_authorized_investor(investor_address);
+      bool flag = data_storage.get_authorized_investor(investor_address);
+      return flag;
   }
 
-  function campaign_is_tradeable(address token_address, address _from) public returns (bool){
+  function campaign_is_tradeable(address token_address, address _from) public view returns (bool){
     Data_Storage_Contract data_storage = Data_Storage_Contract(_data_storage_address);
     /* Check is this token is being sent FROM the campaign, allow transfer from campaign */
     address campaign_address = data_storage.get_campaign_for_token(token_address);
