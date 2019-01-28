@@ -11,6 +11,6 @@ module.exports =  async (promise) => {
   } catch (err) {
     return true;
   }
-  throw('this contract should throw')
+  logger.log('err, this should throw'.bgRed)
   return false
 }

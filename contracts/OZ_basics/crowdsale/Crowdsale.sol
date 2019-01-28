@@ -153,7 +153,7 @@ contract Crowdsale is ReentrancyGuard {
             msg.sender,
             beneficiary, 
             weiAmount, 
-            tokens, 
+            token_bits, 
             refund_amount);
 
         _updatePurchasingState(beneficiary, weiAmount);
@@ -203,7 +203,7 @@ contract Crowdsale is ReentrancyGuard {
         address beneficiary, 
         uint256 tokenAmount) 
         internal {
-        _token.send(beneficiary, tokenAmount, "Token Purchase from Crowdsale");
+        _token.send(beneficiary, tokenAmount);
     }
 
     /**

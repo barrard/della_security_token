@@ -15,17 +15,17 @@ var hash_map = {
 }
 
 module.exports = {
-  hash_map, parse_logs, parse_new_campaign_details, parse_token_purchase
+  hash_map, parse_logs, parse_new_campaign_details, parse_token_purchase, _get_event_data_from_logs
 }
 
 function _get_event_data_from_logs(logs, event_name) {
   // logger.log(logs.length)
   logger.log(`${event_name}`.magenta)
   let event_index = logs.findIndex(detail => detail.event == event_name)
-  logger.log(event_index)
+  // logger.log(event_index)
   if (event_index < 0) throw `Didnt find the ${event_name} event`
   let data = logs[event_index].args
-  logger.log(data)
+  // logger.log(data)
   // let {campaign_address, token_address, wallet_address} = data
   return data
 

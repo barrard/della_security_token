@@ -7,12 +7,15 @@ const Della = artifacts.require('Della')
 const Campaign_Deployer = artifacts.require('Campaign_Deployer')
 const Eth_price_Oracle = artifacts.require('Eth_price_Oracle')
 
+const BN = web3.utils.BN
+
 module.exports = async ()=> {
   let Campaign_Deployer_inst = await Campaign_Deployer.deployed()
   let Della_inst = await Della.deployed();
   let eth_price_oracle_inst = await Eth_price_Oracle.deployed();
 
-const make_camp = async addr => await Campaign_Crowdsale.at(addr)
+  const make_camp = async addr => await Campaign_Crowdsale.at(addr)
+  const make_toke = async addr => await Della_Security_Token.at(addr)
 
 
   return {
@@ -20,7 +23,6 @@ const make_camp = async addr => await Campaign_Crowdsale.at(addr)
       let {
         campaign_address,
         token_address, 
-        wallet_address
       } = 
         await this.start_crowdsale(wallet, goal);
       await this.buy_all_campaign_tokens(campaign_address, users)
@@ -28,6 +30,7 @@ const make_camp = async addr => await Campaign_Crowdsale.at(addr)
 
 
     },
+
     async verify_goal_in_USD(campaign_address){
       let camp = await make_camp(campaign_address)
       let wei_raised = await camp.weiRaised()
@@ -54,16 +57,15 @@ const make_camp = async addr => await Campaign_Crowdsale.at(addr)
 
     },
     async buy_all_campaign_tokens(campaign_address, users_addresses){
-      logger.log(`33333   will this run?`)
       let campaign_crowdsale = await Campaign_Crowdsale.at(campaign_address)
       let token_address = await campaign_crowdsale.token_address()
       let token = await Della_Security_Token.at(token_address);
       var tokens_remaining = await token.balanceOf(campaign_address);
       tokens_remaining = web3.utils.fromWei(tokens_remaining, 'ether')//bring the number down
-      let tokens_each = Math.floor(tokens_remaining/users_addresses.length)
+      logger.log({tokens_remaining})
+      let tokens_each = Math.ceil(tokens_remaining/users_addresses.length)
       logger.log({tokens_each})
       let x = 0;
-      logger.log(this)
       while(tokens_remaining > 0){
         logger.log(`looop = ${x}`)
         let token_count = tokens_remaining > tokens_each ? tokens_each:tokens_remaining
@@ -95,9 +97,67 @@ const make_camp = async addr => await Campaign_Crowdsale.at(addr)
       return buy_token_receipt;
 
     },
-    async check_valid_users(user_list){
-      logger.log(Della_inst)
+    check_token_purchase(receipt){
+      let data = event_parser._get_event_data_from_logs(receipt.logs, "TokensPurchased")
+      logger.log(data)
+      let value = data['value'].toString()
+      let amount = data['amount'].toString()
+      let refund_amount = data['refund_amount'].toString()
+      logger.log({value, amount, refund_amount})
+      /* Verify balanceOf */
 
+    },
+    async check_balanceOf(token_address, user_address){
+      try {
+        let toke = await make_toke(token_address);
+        let bal = await toke.balanceOf(user_address);
+        logger.log(`Balance of ${user_address}`)
+        logger.log(bal.toString())
+      } catch (err) {
+        logger.log('err'.bgRed)
+        logger.log(err)
+      }
+    },
+    async token_transfer(from, to, value, token_address){
+      try {
+        let token_val = web3.utils.toWei(new BN(value), 'ether')
+        let toke = await make_toke(token_address);
+        let receipt = await toke.transfer(to, token_val, {from})
+        logger.log(receipt)
+        logger.log(receipt.logs)
+      } catch (err) {
+        logger.log('err'.bgRed)
+        if(!err.reason)logger.log(err)
+        else logger.log(err.reason)
+        throw(err.reason)
+      }
+
+
+    },
+    async send_tokens(from, to, value, token_address, data){
+      try {
+        let token_val = web3.utils.toWei(new BN(value), 'ether')
+        logger.log(token_val)
+        logger.log('try send')
+        let toke = await make_toke(token_address)
+        var receipt
+        if(data){
+          receipt = await toke.methods['send(address,uint256,bytes)'](to, token_val, web3.utils.toHex(data), {from})          
+        }else{
+          receipt = await toke.methods['send(address,uint256)'](to, token_val, {from})          
+        }
+        logger.log(receipt)
+        logger.log(receipt.logs)
+      } catch (err) {
+        logger.log('err'.bgRed)
+        if(!err.reason)logger.log(err)
+        else logger.log(err.reason)
+        throw(err.reason)
+      }
+
+
+    },
+    async check_valid_users(user_list){
       let res = await Promise.all(
         user_list.map(async user =>{
           let terms = await Della_inst.has_signed_terms_and_agreement(user)
@@ -109,26 +169,24 @@ const make_camp = async addr => await Campaign_Crowdsale.at(addr)
 
 
     },
-    async start_crowdsale(wallet_Address, usd_goal){
+    async start_crowdsale(wallet_address, usd_goal){
       let crowdsale_receipt =  await Della_inst.make_tokenized_campaign(
         usd_goal,//uint goal, in USD? 
-        wallet_Address,//address wallet, 
+        wallet_address,//address wallet, 
         2//uint256 time_limit, in seconds
       , {
-        from:wallet_Address
+        from:wallet_address
       })
       // logger.log(crowdsale_receipt.logs)
       // event_parser.parse_logs(crowdsale_receipt.receipt.rawLogs)
       let {
-        campaign_address, token_address, wallet_address
+        campaign_address, token_address
       } = 
       event_parser.parse_new_campaign_details(
         crowdsale_receipt.logs)
 
         /* ensure a few things */
-
-     
-     
+        //TODO check for events Campagin Created?
         
         //create instance of the first campaign
         let campaign_crowdsale = await Campaign_Crowdsale.at(campaign_address)
@@ -140,10 +198,15 @@ const make_camp = async addr => await Campaign_Crowdsale.at(addr)
         logger.log({bene})
 
         return {
-          campaign_address, token_address, wallet_address
+          campaign_address, token_address
         }
    
 
+    },
+    async verify_investor_signed_agreement(receipt){
+      let logs = receipt.logs
+      let signed_agreement_event = event_parser._get_event_data_from_logs(logs, 'Terms_and_agreement_signed')
+      logger.log(signed_agreement_event)
     },
   
     async calc_rate(goal_usd){

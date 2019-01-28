@@ -14,7 +14,7 @@ interface Data_Storage_Contract{
   function add_token_and_campaign(address token_address, address campaign_address) external;
   function get_terms_and_agreement_signed(address investor_address) external view returns(bool);
   function set_terms_and_agreement_signed(address investor_address, string calldata name, string calldata IP) external;
-  function can_start_campaign(address investor_address) view external returns(bool);
+  function is_authorized(address investor_address) view external returns(bool);
   function get_authorized_investor(address investor_address) external view returns(bool);
   function set_authorized_investor(address investor_address, bool flag) external;
   function get_campaign_for_token(address token_address) external view returns(address);
@@ -61,6 +61,7 @@ contract Della is ERC820Client, Ownable {
     address indexed fundraiser_address,
     string name
   );
+  event Investor_Authorized(address indexed investor);
   event Receive_It(
     address operator,
     address indexed from,
@@ -112,8 +113,7 @@ contract Della is ERC820Client, Ownable {
     ) public {
       /*  Verify user can start a campaign by cheching the sata store */
       Data_Storage_Contract data_storage = Data_Storage_Contract(_data_storage_address);
-      require(data_storage.can_start_campaign(wallet_address), "Please sign terms and agrremment first");
-
+      require(data_storage.is_authorized(wallet_address));
       address token_address;
       address campaign_address;
       /* Create instance of deployer */
@@ -163,6 +163,7 @@ contract Della is ERC820Client, Ownable {
   function set_authorized_investor(address investor_address, bool flag) public onlyOwner {
     Data_Storage_Contract data_storage = Data_Storage_Contract(_data_storage_address);
     data_storage.set_authorized_investor(investor_address, flag);
+    emit Investor_Authorized(investor_address);
 
   }
 
