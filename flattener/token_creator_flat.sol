@@ -761,7 +761,7 @@ contract ERC1400 is ERC1644Controllable, /* IERC1644, IERC1643, IERC1594, */ ERC
         // Controller Events
     event ControllerTransfer(
         address _controller,
-        address indexed _from,
+        address  _from,
         address indexed _to,
         uint256 _value,
         bytes _data,

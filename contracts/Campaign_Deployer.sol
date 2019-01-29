@@ -164,7 +164,7 @@ contract Campaign_Deployer is Ownable {
 
     /* Mint the tokems for the new campaign */
     token.issue(address(new_campaign), total_tokens,  "Initiating Crowdsale with token supply");
-    // token.issue(_della_address, della_tokens, "Della Tax");
+    token.issue(_della_address, della_tokens, "Della Tax");
     /* Transfer ownership of tokens to the new campaign */
     token.transferOwnership(address(new_campaign));
 

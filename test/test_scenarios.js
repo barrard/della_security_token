@@ -6,6 +6,7 @@ const RefundEscrow = artifacts.require('RefundEscrow')
 const Della = artifacts.require('Della')
 const Campaign_Deployer = artifacts.require('Campaign_Deployer')
 const Eth_price_Oracle = artifacts.require('Eth_price_Oracle')
+const expectThrow = require('./helper.js');
 
 const BN = web3.utils.BN
 
@@ -13,12 +14,79 @@ module.exports = async ()=> {
   let Campaign_Deployer_inst = await Campaign_Deployer.deployed()
   let Della_inst = await Della.deployed();
   let eth_price_oracle_inst = await Eth_price_Oracle.deployed();
-
+  let Della_addr = await Della_inst.address
   const make_camp = async addr => await Campaign_Crowdsale.at(addr)
   const make_toke = async addr => await Della_Security_Token.at(addr)
 
 
   return {
+    /* Helper for making campaing and testing transfers */
+    async prep_users_for_test_campaign_and_transfers(users){
+      let all_users = users
+      let users_who_need_auth = all_users.slice(5, 9)
+      // logger.log(users_who_need_auth)
+      /* authorize users */
+      let res = await Promise.all(
+        users_who_need_auth.map(async user =>{
+          await this.authorize_user(user, true, {from:one})
+          await this.sign_agreement(user.toString(), {from:user})
+        })
+      )
+      /* verify auth */
+      await this.check_valid_users(users_who_need_auth)
+    },
+
+    async make_campaign_then_test_transfers(wallet, goal, users){
+      let all_users = users
+      /* Users 6-10 are not authorized per prefious test */
+      /* Authorize all but one user */
+      await this.prep_users_for_test_campaign_and_transfers(users)
+      users.pop()//remove the last one on the users array, its not authorized!
+
+      let {
+        campaign_address,
+        token_address, 
+      } = 
+      await this.make_campaign_and_complete(wallet, goal, users)
+      await this.check_balanceOf(token_address, Della_addr, "Della_addr")
+
+      /* Assorted transfers Send mostly covered */
+      /* Operator transfer */
+      /* Authorize 6 to opperate for 7 */
+      // await this.authorize_operator(token_address, users[6], users[7])
+      // /* 6 will transfer 1 token form 7 to 1 */
+      // this.opperator_send(token_address, users[7], users[1], 1,
+      //   'user[6] sending 1 token to users[1] via users[7] operator ',
+      //   users[6]
+      // );
+
+      /* Operator transfer to unauthorized user */
+      // assert(await expectThrow(
+      //   this.opperator_send(token_address, users[7], all_users[9], 1,
+      //     'user[6] sending 1 token to users[1] via users[7] operator ',
+      //     users[6]
+      //   ), "all_users[9] is Not authorized to recive tokens"
+      // ))
+
+      /* Failed transferes */
+      // assert(await expectThrow(
+      //   this.opperator_send(token_address, users[0], users[1], 1, 
+      //     'Hacked', users[3]),
+      //   'users[3] is Not authorized opperator of users[0]'
+      // ))
+
+      /* Controller transfer ERC1400 */
+      await this.controlled_transfer(
+        token_address, users[1], users[2], 3,
+        "Controlled transfer form users[1], to users[2]",
+        users[0]/* users[0] is default opporator i.e. owner of Della  */
+      )
+
+      
+
+
+
+    },
     async make_campaign_and_complete(wallet, goal, users){
       let {
         campaign_address,
@@ -27,8 +95,29 @@ module.exports = async ()=> {
         await this.start_crowdsale(wallet, goal);
       await this.buy_all_campaign_tokens(campaign_address, users)
       await this.verify_goal_in_USD(campaign_address)
+      return {
+        campaign_address,
+        token_address, 
+      }
 
 
+    },
+    async sign_agreement(name, {from}){
+      // logger.log({name, from})
+      var ip = (Math.floor(Math.random() * 255) + 1)+"."+(Math.floor(Math.random() * 255) + 0)+"."+(Math.floor(Math.random() * 255) + 0)+"."+(Math.floor(Math.random() * 255) + 0);
+      // console.log(ip)
+      let sign_agreement_receipt = 
+      await Della_inst.sign_terms_and_agreement(
+        name, ip, {from}
+      )
+      return sign_agreement_receipt
+
+    },
+
+    async authorize_user(user, flag, {from}){
+      await Della_inst.set_authorized_investor(
+        user, flag, {from}
+      )
     },
 
     async verify_goal_in_USD(campaign_address){
@@ -87,8 +176,8 @@ module.exports = async ()=> {
       logger.log({token_count})
       let val_for_tokens = rate.mul(token_count)
       logger.log({val_for_tokens})
-      logger.log(`Val`.green+` for tokens is `+`${val_for_tokens}.yellow`)
-      logger.log(`User `.blue+`${user_address}`.white+` Buying tokens`)
+      logger.log(`Val`.green+` for tokens is `+`${val_for_tokens}`.yellow)
+      logger.log(`User `.blue+`${user_address}`+` Buying tokens`.white)
       let buy_token_receipt = 
         await campaign_crowdsale.
           sendTransaction({
@@ -107,24 +196,71 @@ module.exports = async ()=> {
       /* Verify balanceOf */
 
     },
-    async check_balanceOf(token_address, user_address){
+    async check_balanceOf(token_address, user_address, msg){
       try {
         let toke = await make_toke(token_address);
         let bal = await toke.balanceOf(user_address);
-        logger.log(`Balance of ${user_address}`)
-        logger.log(bal.toString())
+        logger.log(`Balance of ${msg || user_address}`)
+        let token_bal = web3.utils.fromWei(bal, 'ether')
+        logger.log(token_bal.toString())
       } catch (err) {
         logger.log('err'.bgRed)
         logger.log(err)
       }
     },
-    async token_transfer(from, to, value, token_address){
+
+    async controlled_transfer(
+      token_address, _from,
+       _to, amount, _opperator_data,
+      opporator){
+      let op_data = web3.utils.toHex(_opperator_data);
+      let token_amount = web3.utils.toWei(new BN(amount), 'ether')
+
+      let receipt = await Della_inst.controlled_transfer(
+        token_address, _from, _to, token_amount, op_data,
+        {from:opporator}
+      )
+      logger.log(receipt)
+      event_parser.parse_raw_logs(receipt)
+    },
+
+    async authorize_operator(token_address, opperator, _for){
+      let toke = await make_toke(token_address);
+      await toke.authorizeOperator(opperator, {from:_for})
+
+    },
+    async opperator_send(token_address,from, to, amount, data, opperator){
+      try {
+        let toke = await make_toke(token_address);
+        let token_amount = web3.utils.toWei(new BN(amount), 'ether')
+        let user_data = web3.utils.toHex('');
+        let opperator_data = web3.utils.toHex(data);
+        let receipt = await toke.operatorSend(
+          from, to, token_amount, user_data, opperator_data
+          , {from:opperator}
+          )
+        event_parser.parse_logs(receipt)
+      } catch (err) {
+        logger.log('err'.bgRed)
+        if(!err.reason)logger.log(err)
+        else logger.log(err.reason)
+        throw(err.reason)
+      }
+    },
+
+    async token_transfer(from, to, value, token_address, data){
       try {
         let token_val = web3.utils.toWei(new BN(value), 'ether')
         let toke = await make_toke(token_address);
-        let receipt = await toke.transfer(to, token_val, {from})
-        logger.log(receipt)
-        logger.log(receipt.logs)
+        var receipt
+        if(data){
+          logger.log('transfer with data')
+          receipt = await toke.transferWithData(to, token_val, web3.utils.toHex(data), {from})
+        }else{
+          logger.log('simple transfer')
+          receipt = await toke.transfer(to, token_val, {from})
+        }
+        event_parser.parse_logs(receipt)
       } catch (err) {
         logger.log('err'.bgRed)
         if(!err.reason)logger.log(err)
@@ -137,8 +273,7 @@ module.exports = async ()=> {
     async send_tokens(from, to, value, token_address, data){
       try {
         let token_val = web3.utils.toWei(new BN(value), 'ether')
-        logger.log(token_val)
-        logger.log('try send')
+        logger.log(`try send ${token_val.toString()}`)
         let toke = await make_toke(token_address)
         var receipt
         if(data){
@@ -146,8 +281,7 @@ module.exports = async ()=> {
         }else{
           receipt = await toke.methods['send(address,uint256)'](to, token_val, {from})          
         }
-        logger.log(receipt)
-        logger.log(receipt.logs)
+        event_parser.parse_logs(receipt)
       } catch (err) {
         logger.log('err'.bgRed)
         if(!err.reason)logger.log(err)
@@ -178,7 +312,7 @@ module.exports = async ()=> {
         from:wallet_address
       })
       // logger.log(crowdsale_receipt.logs)
-      // event_parser.parse_logs(crowdsale_receipt.receipt.rawLogs)
+      // event_parser.parse_raw_logs(crowdsale_receipt.receipt.rawLogs)
       let {
         campaign_address, token_address
       } = 

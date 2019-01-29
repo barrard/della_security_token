@@ -41,8 +41,8 @@ contract ERC1400 is ERC1644Controllable, /* IERC1644, IERC1643, IERC1594, */ ERC
 
 
     // Document Events
-    event DocumentRemoved(bytes32 indexed _name, string indexed _uri, bytes32 indexed _documentHash);
-    event DocumentUpdated(bytes32 indexed _name, string indexed _uri, bytes32 indexed _documentHash);
+    event DocumentRemoved(bytes32 indexed _name, string _uri, bytes32 _documentHash);
+    event DocumentUpdated(bytes32 indexed _name, string _uri, bytes32 _documentHash);
 
 
         // Controller Events
@@ -182,7 +182,7 @@ contract ERC1400 is ERC1644Controllable, /* IERC1644, IERC1643, IERC1594, */ ERC
         uint256 _value, 
         bytes calldata _data, 
         bytes calldata _operatorData) external onlyController {
-        doSend(_from, _to, _value, "", msg.sender, "", false);
+        doSend(_from, _to, _value, _data, msg.sender, _operatorData, false);
         // _transfer(_from, _to, _value);
         emit ControllerTransfer(msg.sender, _from, _to, _value, _data, _operatorData);
     }
@@ -230,7 +230,7 @@ contract ERC1400 is ERC1644Controllable, /* IERC1644, IERC1643, IERC1594, */ ERC
          bytes memory _data) 
          public {
         // Add a function to validate the `_data` parameter
-        doSend(msg.sender, _to, _value, "", msg.sender, "", false);
+        doSend(msg.sender, _to, _value, _data, msg.sender, "", true);
     }
 
     /**
@@ -242,13 +242,14 @@ contract ERC1400 is ERC1644Controllable, /* IERC1644, IERC1643, IERC1594, */ ERC
      * @param _from address The address which you want to send tokens from
      * @param _to address The address which you want to transfer to
      * @param _value uint256 the amount of tokens to be transferred
-     * @param _data The `bytes _data` allows arbitrary data to be submitted alongside the transfer.
+     * @param _operatorData The `bytes _data` allows arbitrary data to be submitted alongside the transfer.
      * for the token contract to interpret or record. This could be signed data authorising the transfer
      * (e.g. a dynamic whitelist) but is flexible enough to accomadate other use-cases.
      */
-    function transferFromWithData(address _from, address _to, uint256 _value, bytes memory _data) public {
+    function transferFromWithData(address _from, address _to, uint256 _value, bytes memory _operatorData) public {
         // Add a function to validate the `_data` parameter
-        doSend(_from, _to, _value, "", msg.sender, "", false);
+        require(isOperatorFor(msg.sender, _from), "Not an opperator for this address");
+        doSend(_from, _to, _value, '', msg.sender, _operatorData, true);
     }
 
     /**

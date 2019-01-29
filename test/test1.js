@@ -56,25 +56,42 @@ contract('Campaign_Deployer', async (accounts)=>{
    // var campaign_count = await campaign_deployer.campaign_count.call()
    //  campaign_count = campaign_count.toNumber()
    // logger.log({campaign_count})
+  //  TS.calc_rate(50000)
+  //  return
 
    //deploy 10 campaigns.....
    // let ten_deployed_campaign_tx = await deploy_ten_campaigns(accounts, Della_inst)
    
    /* SIGN TERMS AND AGREEMENT */
-   let sign_agreement_1 = await Della_inst.sign_terms_and_agreement("Dave", "111.111.111.111", {from:one})
-   let sign_agreement_2 = await Della_inst.sign_terms_and_agreement("two", "222.222.222.222", {from:two})
-   let sign_agreement_3 = await Della_inst.sign_terms_and_agreement("three", "333.333.333.333", {from:three})
-   let sign_agreement_4 = await Della_inst.sign_terms_and_agreement("four", "4444.4444.4444.4444", {from:four})
-   let sign_agreement_5 = await Della_inst.sign_terms_and_agreement("five", "555.555.555.555", {from:five})
+   logger.log(one)
+   logger.log(accounts[0])
+   let sign_agreement_1 = await TS.sign_agreement("Dave", {from:one})
+   let sign_agreement_2 = await TS.sign_agreement("two", {from:two})
+   let sign_agreement_3 = await TS.sign_agreement("three", {from:three})
+   let sign_agreement_4 = await TS.sign_agreement("four",  {from:four})
+   let sign_agreement_5 = await TS.sign_agreement("five", {from:five})
    /* Check this recepit for event, and other data */
    TS.verify_investor_signed_agreement(sign_agreement_1);
     /* AUTHORIZE THIS USER */
-    let investor_auth = await Della_inst.set_authorized_investor(one, true, {from:one})
-    await Della_inst.set_authorized_investor(two, true, {from:one})
-    await Della_inst.set_authorized_investor(three, true, {from:one})
-    await Della_inst.set_authorized_investor(four, true, {from:one})
-    await Della_inst.set_authorized_investor(five, true, {from:one})
+    await TS.authorize_user(one, true, {from:one})
+    await TS.authorize_user(two, true, {from:one})
+    await TS.authorize_user(three, true, {from:one})
+    await TS.authorize_user(four, true, {from:one})
+    await TS.authorize_user(five, true, {from:one})
 
+    /* Testing transfer functions */
+
+    TS.make_campaign_then_test_transfers(three, 5000, accounts)
+
+    
+
+
+
+
+
+
+    /* FULL BAISC TEST */
+  return
     /* Should fail, only owner of Della may do this */
     assert(await expectThrow(Della_inst.set_authorized_investor(six, true, {from:six})))
 
@@ -86,7 +103,9 @@ contract('Campaign_Deployer', async (accounts)=>{
     await TS.check_valid_users( [six, seven, eight, nine, ten])
   
     /* Make with Unauthorized user */
-    assert(await expectThrow(TS.start_crowdsale(six, 10000)))
+    assert(await expectThrow(TS.start_crowdsale(six, 10000),
+    'Testing unauthorized user trying to start a campaign'
+    ))
 
     /* Make campaign, buy some tokens, and try to trade */
     var {campaign_address, token_address} = await TS.start_crowdsale(two, 3000)
@@ -99,7 +118,12 @@ contract('Campaign_Deployer', async (accounts)=>{
     TS.check_balanceOf(token_address, three)
 
     /* Try and trade tokens, should fail */ 
-    assert(await expectThrow(TS.send_tokens(one, two, 5, token_address)))
+    assert(
+      await expectThrow(
+      TS.send_tokens(one, two, 5, token_address), 
+      'campaign is not done, tokens arent tradable'
+      )
+    )
 
     /* Finish buying tokens, and try trade again */
     await TS.buy_all_campaign_tokens(campaign_address, [four, five])
@@ -108,27 +132,19 @@ contract('Campaign_Deployer', async (accounts)=>{
     await TS.send_tokens(one, two, 1, token_address)
     /* Send with data function */
     await TS.send_tokens(one, two, 1, token_address, 'DATA')
+    /* transfer and transfer with data */
+    await TS.token_transfer(one, two, 1, token_address)
+    await TS.token_transfer(one, two, 1, token_address, 'Worthless data')
+
 
     /* Failed transfers */
-    assert(await expectThrow(await TS.token_transfer(three, seven, 1, token_address)))
+    assert(await expectThrow( 
+      TS.token_transfer(three, seven, 1, token_address), 
+      "Testing transfer to unauthorized user"
+    ))
     /* Check balances to verify tokens send */
     TS.check_balanceOf(token_address, one)
-    TS.check_balanceOf(token_address, two)
-    //token transfers  
-    //transferWithData(
-      // address _to, 
-      // uint256 _value,
-      //  bytes memory _data)
-      // function transferFromWithData(address _from, address _to, uint256 _value, bytes memory _data) public {
-      //   function transfer(address _to, uint256 _amount) public erc20 returns (bool success) {
-      //     function transferFrom(address _from, address _to, uint256 _amount) public erc20 returns (bool success) {
-
-
-
-
-
-
-  
+    TS.check_balanceOf(token_address, two)  
     
 
 

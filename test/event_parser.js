@@ -15,7 +15,11 @@ var hash_map = {
 }
 
 module.exports = {
-  hash_map, parse_logs, parse_new_campaign_details, parse_token_purchase, _get_event_data_from_logs
+  hash_map, parse_logs, 
+  parse_raw_logs, 
+  parse_new_campaign_details, 
+  parse_token_purchase, 
+  _get_event_data_from_logs
 }
 
 function _get_event_data_from_logs(logs, event_name) {
@@ -50,9 +54,19 @@ function parse_new_campaign_details(logs) {
   return data
 }
 
+function parse_logs(receipt){
+  let logs = receipt.logs
+  if(!logs.length)logger.log(`Empty logs?`.red)
+  logs.map(log =>{
+    logger.log(`${log.event}`.magenta)
+    logger.log(log.args)
+  })
+}
 
 
-function parse_logs(logs) {
+
+function parse_raw_logs(logs) {
+  if(logs.receipt.rawLogs) logs = logs.receipt.rawLogs
   // logger.log(logs)
   logs.forEach(log => {
     // logger.log(log)
@@ -68,9 +82,17 @@ function parse_logs(logs) {
         logger.log({ event })
         if (topics.length <= 1) return
         topics.shift()//skip the first topic to get input data
+        hash_map[event].inputs.forEach(input => {
+          logger.log(input)
+          logger.log(input.indexed == true)
+        })
+        let indexed_data = hash_map[event].inputs.filter(input => input.indexed == true)
+        logger.log(indexed_data)
         let input_data = topics.map((input_data) => { return input_data })
         input_data.forEach((data, i) => {
           // logger.log(data)
+          /* need to check for index */
+
           let type = hash_map[event].inputs[i].type
           let name = hash_map[event].inputs[i].name
           // logger.log(type)

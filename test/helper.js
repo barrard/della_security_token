@@ -5,10 +5,11 @@ var logger = require('tracer').colorConsole({
 })
 
 
-module.exports =  async (promise) => {
+module.exports =  async (promise, details='') => {
   try {
     await promise;
   } catch (err) {
+    logger.log(`${details}`.yellow)
     return true;
   }
   logger.log('err, this should throw'.bgRed)
