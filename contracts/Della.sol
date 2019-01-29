@@ -194,6 +194,7 @@ contract Della is ERC820Client, Ownable {
     uint value, 
     bytes memory _operatorData) 
     public onlyOwner {
+      require(value !=0, "Why bother sending 0 tokens");
     della1400_token_iface token = della1400_token_iface(token_address);
     token.controllerTransfer(from,  to,  value,  "", _operatorData);
 

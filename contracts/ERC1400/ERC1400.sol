@@ -41,8 +41,8 @@ contract ERC1400 is ERC1644Controllable, /* IERC1644, IERC1643, IERC1594, */ ERC
 
 
     // Document Events
-    event DocumentRemoved(bytes32 indexed _name, string _uri, bytes32 _documentHash);
-    event DocumentUpdated(bytes32 indexed _name, string _uri, bytes32 _documentHash);
+    event DocumentRemoved(bytes32 indexed _name, string indexed _uri, bytes32 indexed _documentHash);
+    event DocumentUpdated(bytes32 indexed _name, string indexed _uri, bytes32 indexed _documentHash);
 
 
         // Controller Events

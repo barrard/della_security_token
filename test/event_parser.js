@@ -65,10 +65,16 @@ function parse_logs(receipt){
 
 
 
-function parse_raw_logs(logs) {
-  if(logs.receipt.rawLogs) logs = logs.receipt.rawLogs
-  // logger.log(logs)
-  logs.forEach(log => {
+function parse_raw_logs(RawLogs) {
+  if(RawLogs.receipt.rawLogs) {
+    RawLogs = RawLogs.receipt.rawLogs
+  }
+  if(!RawLogs.length){
+    logger.log(`NO LOGS??`.red)
+    logger.log(RawLogs)
+  }
+  // logger.log(RawLogs)
+  RawLogs.forEach(log => {
     // logger.log(log)
     let topics = log.topics
     let func = topics[0]//first item in topics is the hashed function signature
@@ -82,10 +88,6 @@ function parse_raw_logs(logs) {
         logger.log({ event })
         if (topics.length <= 1) return
         topics.shift()//skip the first topic to get input data
-        hash_map[event].inputs.forEach(input => {
-          logger.log(input)
-          logger.log(input.indexed == true)
-        })
         let indexed_data = hash_map[event].inputs.filter(input => input.indexed == true)
         logger.log(indexed_data)
         let input_data = topics.map((input_data) => { return input_data })
@@ -93,13 +95,14 @@ function parse_raw_logs(logs) {
           // logger.log(data)
           /* need to check for index */
 
-          let type = hash_map[event].inputs[i].type
-          let name = hash_map[event].inputs[i].name
+          let type = indexed_data[i].type
+          let name = indexed_data[i].name
           // logger.log(type)
           // logger.log(name)
           if (type == "address") logger.log(`${name} = 0x${data.slice(26)}`)
-          else if (type == "string") logger.log(`${name} = ${web3.toAscii(data)}`)
+          else if (type == "string") logger.log(`${name} = ${web3.utils.toAscii(data)}`)
           else if (type == "uint256") logger.log(`${name} = ${parseInt(data)}`)
+          else if (type == "bytes32") logger.log(`${name} = ${web3.utils.toAscii(data)}`)
           else logger.log(`${name} of type ${type} val = ${data}`)
 
 

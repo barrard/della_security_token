@@ -20,6 +20,33 @@ module.exports = async ()=> {
 
 
   return {
+    async get_set_documents(wallet, goal, users){
+      let {
+        campaign_address,
+        token_address, 
+      } = 
+      await this.make_campaign_and_complete(wallet, goal, users)    
+      /* set some documents */
+      let receipt = await Della_inst.setDocument(
+        token_address, 
+        web3.utils.toHex('Test Doc 1'), 
+        "Some URI?", 
+        web3.utils.toHex('SomeHash'),
+        {from:users[0]}
+      )
+      logger.log(receipt)
+      event_parser.parse_raw_logs(receipt)
+
+      /* Get some socuments */
+      let toke = await make_toke(token_address);
+      let doc = await toke.getDocument(
+        web3.utils.toHex('Test Doc 1')
+      )
+      logger.log(doc)
+
+
+
+    },
     /* Helper for making campaing and testing transfers */
     async prep_users_for_test_campaign_and_transfers(users){
       let all_users = users
@@ -53,27 +80,12 @@ module.exports = async ()=> {
       /* Assorted transfers Send mostly covered */
       /* Operator transfer */
       /* Authorize 6 to opperate for 7 */
-      // await this.authorize_operator(token_address, users[6], users[7])
-      // /* 6 will transfer 1 token form 7 to 1 */
-      // this.opperator_send(token_address, users[7], users[1], 1,
-      //   'user[6] sending 1 token to users[1] via users[7] operator ',
-      //   users[6]
-      // );
-
-      /* Operator transfer to unauthorized user */
-      // assert(await expectThrow(
-      //   this.opperator_send(token_address, users[7], all_users[9], 1,
-      //     'user[6] sending 1 token to users[1] via users[7] operator ',
-      //     users[6]
-      //   ), "all_users[9] is Not authorized to recive tokens"
-      // ))
-
-      /* Failed transferes */
-      // assert(await expectThrow(
-      //   this.opperator_send(token_address, users[0], users[1], 1, 
-      //     'Hacked', users[3]),
-      //   'users[3] is Not authorized opperator of users[0]'
-      // ))
+      await this.authorize_operator(token_address, users[6], users[7])
+      /* 6 will transfer 1 token form 7 to 1 */
+      this.opperator_send(token_address, users[7], users[1], 1,
+        'user[6] sending 1 token to users[1] via users[7] operator ',
+        users[6]
+      );
 
       /* Controller transfer ERC1400 */
       await this.controlled_transfer(
@@ -81,6 +93,34 @@ module.exports = async ()=> {
         "Controlled transfer form users[1], to users[2]",
         users[0]/* users[0] is default opporator i.e. owner of Della  */
       )
+      await this.controlled_transfer(
+        token_address, users[2], users[3], 1,
+        "Controller tranfering failed granilarity test",
+        users[0]
+      )
+      // assert(await expectThrow(
+      //   this.controlled_transfer(
+      //     token_address, users[2], users[3], 0.1,
+      //     "Controller tranfering failed granilarity test",
+      //     users[0]
+      //   ),'Not thre right granilarity for a transfer'
+      // ))
+
+      /* Operator transfer to unauthorized user */
+      assert(await expectThrow(
+        this.opperator_send(token_address, users[7], all_users[9], 1,
+          'user[6] sending 1 token to users[1] via users[7] operator ',
+          users[6]
+        ), "all_users[9] is Not authorized to recive tokens"
+      ))
+
+      /* Failed transferes */
+      assert(await expectThrow(
+        this.opperator_send(token_address, users[0], users[1], 1, 
+          'Hacked', users[3]),
+        'users[3] is Not authorized opperator of users[0]'
+      ))
+
 
       
 
@@ -220,7 +260,7 @@ module.exports = async ()=> {
         token_address, _from, _to, token_amount, op_data,
         {from:opporator}
       )
-      logger.log(receipt)
+      // logger.log(receipt)
       event_parser.parse_raw_logs(receipt)
     },
 

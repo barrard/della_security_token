@@ -17,14 +17,25 @@
  * phrase from a file you've .gitignored so it doesn't accidentally become public.
  *
  */
+colors = require("colors");
+logger = require("tracer").colorConsole({
+  format:
+    "{{timestamp.green}} <{{title.yellow}}> {{message.cyan}} (in {{file.red}}:{{line}})",
+  dateformat: "HH:MM:ss.L"
+});
+// var web3 = require('web3');
+// var web3 = new web3();
+var HDWalletProvider = require("truffle-hdwallet-provider");
+// const HDWalletProvider = require("truffle-hdwallet-provider-privkey");
+// var HDWalletProvider = require("truffle-privatekey-provider");
 
-// const HDWalletProvider = require('truffle-hdwallet-provider');
-// const infuraKey = "fj4jll3k.....";
-//
-// const fs = require('fs');
-// const mnemonic = fs.readFileSync(".secret").toString().trim();
-// var Web3 = require('web3');
-// var web3 = new Web3();
+require('dotenv').load();
+const INFURA_KEY = process.env.INFURA_KEY
+const METAMASK_PRIVATE_KEY = process.env.METAMASK_PRIVATE_KEY
+const MNEMONIC = process.env.MNEMONIC
+
+logger.log({METAMASK_PRIVATE_KEY})
+logger.log({MNEMONIC})
 module.exports = {
   /**
    * Networks define how you connect to your ethereum client and let you set the
@@ -49,16 +60,24 @@ module.exports = {
     //   network_id: "*", // Match any network id
     //   gas: 8000000,   // <--- Twice as much
     //   gasPrice: 10000000000,
-    // },
-
-  
-    
+    // },    
     development: {
         host:       'localhost',
         port:       8545,
         network_id: '*',
         // gasPrice:   0x1,
         // gas:        0x1fffffffffffff
+    },
+    rinkeby: {
+      // provider: new HDWalletProvider(METAMASK_PRIVATE_KEY, "https://rinkeby.infura.io/"+INFURA_KEY),
+      provider: function () {
+        return new HDWalletProvider(METAMASK_PRIVATE_KEY, "https://rinkeby.infura.io/"+INFURA_KEY)
+        // return new HDWalletProvider(METAMASK_PRIVATE_KEY, "https://rinkeby.infura.io/"+INFURA_KEY)
+      },
+      // from:"0x6Cfa228b34df274fDC8d7759457EEf8F2Dbaf4db",
+      network_id: 4,
+      gas:6620386,
+      // gas:7000000
     }
 
     // Another network with more advanced options...
@@ -103,7 +122,7 @@ module.exports = {
       settings: {          // See the solidity docs for advice about optimization and evmVersion
        optimizer: {
          enabled: true,
-         runs: 2000
+         runs: 200
        },
       //  evmVersion: "byzantium"
       }

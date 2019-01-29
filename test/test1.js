@@ -81,7 +81,12 @@ contract('Campaign_Deployer', async (accounts)=>{
 
     /* Testing transfer functions */
 
-    TS.make_campaign_then_test_transfers(three, 5000, accounts)
+    // TS.make_campaign_then_test_transfers(three, 5000, accounts)
+
+    /* Testing get/set document */
+
+    TS.get_set_documents(three, 10000, [one, two, three, four, five])
+
 
     
 

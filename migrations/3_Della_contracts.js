@@ -59,7 +59,7 @@ module.exports = function(deployer, netowrk, accounts) {
     await Data_Storage_inst.set_write_access(Della_addr, true);
 
     /* ALL ADDRESS */
-    /* Eth Price Oracle */logger.log({})
+    /* Eth Price Oracle */logger.log({Eth_price_Oracle_addr})
     /* DELLA */ logger.log({Della_addr})
     /* Campaign Deployer */ logger.log({Campaign_Deployer_addr})
     /* Token Creator */ logger.log({Token_Creator_addr})
