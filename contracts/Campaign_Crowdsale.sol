@@ -12,8 +12,14 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
   uint256 private _wei_token_rate;
   uint private _goal_in_wei;
   address private _campaign_deployer;
+  address public _Della_Stable_Token_Address;
   
   CS_ERC777Token private _token;
+  event Tokens_For_Tokens(
+          uint _amount,
+          uint campaign_token_amount,
+          uint refund
+        );
   event  Send_It(
         address operator,
         address indexed from,
@@ -38,6 +44,7 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
     address token_address,
     uint time_limit,
     address campaign_deployer,
+    address Della_Stable_Token_Address,
     address ERC820Registry_Address
   )
     Crowdsale(wei_token_rate, wallet, token_address)
@@ -46,7 +53,7 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
     ERC820Client(ERC820Registry_Address)
     public
   {
-
+    _Della_Stable_Token_Address = Della_Stable_Token_Address;
     _token_address = token_address;
     _total_token_bits = total_token_bits;
     _wei_token_rate = wei_token_rate;
@@ -85,7 +92,19 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
     bytes memory _userData,
     bytes memory _operatorData) public{
       /* Tokens Received should only be from the inital minting */
-      require(_from == address(0), "Only receive tokens from minting process, i.e. _From address 0x0");
+      require((_from == address(0)) || (_from == address(_Della_Stable_Token_Address)), "Only receive tokens from minting process, i.e. _From address 0x0");
+
+      if(_from == address(_Della_Stable_Token_Address)){
+        /* divide amount buy the rate */
+        require(_amount > 0, "Send more than 0 Stable tokens");
+        uint campaign_token_amount = _amount.div(511);
+        uint refund = (campaign_token_amount.mul(511)).sub(_amount);
+        emit Tokens_For_Tokens(
+          _amount,
+          campaign_token_amount,
+          refund
+        );
+      }
 
       emit Receive_It(
         _operator,

@@ -15,10 +15,12 @@ interface Data_Storage_Contract{
   function get_terms_and_agreement_signed(address investor_address) external view returns(bool);
   function set_terms_and_agreement_signed(address investor_address, string calldata name, string calldata IP) external;
   function is_authorized(address investor_address) view external returns(bool);
+  function can_start_campaign(address fundraiser_address, uint goal) view external returns(bool);
   function get_authorized_investor(address investor_address) external view returns(bool);
   function set_authorized_investor(address investor_address, bool flag) external;
   function get_campaign_for_token(address token_address) external view returns(address);
-
+  function set_can_start_campaign(address investor_address, uint goal) external;
+  function get_can_start_campaign(address investor_address) view external returns (uint);
 }
 
 contract Della_campaign {
@@ -45,6 +47,12 @@ contract Della is ERC820Client, Ownable {
 
 
   //  EVENTS
+  /* Event emited when user is allowed to make a cmapaign */
+  event Investor_Can_Start_Campaign(
+    address indexed fundraiser_address,
+    uint indexed goal
+  );
+
 /* Emit an event when the Campaigns is deployed */
   event Campaign_Deployed(
     address indexed campaign_address,
@@ -108,23 +116,23 @@ contract Della is ERC820Client, Ownable {
   function make_tokenized_campaign(
 
       uint goal, //USD i.e. 500000
-      address payable wallet_address, 
-      uint time_limit
+      uint time_limit//TODO this should be pre set and not an arg
     ) public {
       /*  Verify user can start a campaign by cheching the sata store */
       Data_Storage_Contract data_storage = Data_Storage_Contract(_data_storage_address);
-      require(data_storage.is_authorized(wallet_address));
+      require(data_storage.can_start_campaign(msg.sender, goal), "Your not yet authorized");
+      data_storage.set_can_start_campaign(msg.sender, 0);
       address token_address;
       address campaign_address;
       /* Create instance of deployer */
       Campaign_Deployer_interface deployer = Campaign_Deployer_interface(_campaign_deployer_address);
       /* Execute create campaign function with the goal, payable wallet address and time limit*/
-      (campaign_address, token_address) = deployer.create_campaign(goal, wallet_address, time_limit);
+      (campaign_address, token_address) = deployer.create_campaign(goal, msg.sender, time_limit);
       /* Write to data storage the token and campaign addess */
       data_storage.add_token_and_campaign(token_address, campaign_address);
       /* Emit the event Campaign Deployed with the new addresses */
       emit Campaign_Deployed(
-        address(campaign_address), address(token_address), address(wallet_address)
+        address(campaign_address), address(token_address), address(msg.sender)
       );
       
     }
@@ -159,12 +167,26 @@ contract Della is ERC820Client, Ownable {
 
   }
 
+    /* Set can start campaign for goal amount on data store */
+  function get_can_start_campaign(address investor_address) public view returns (uint) {
+    Data_Storage_Contract data_storage = Data_Storage_Contract(_data_storage_address);
+    return data_storage.get_can_start_campaign(investor_address);
+  }
+
+
+  /* Set can start campaign for goal amount on data store */
+  function set_can_start_campaign(address investor_address, uint goal) public onlyOwner {
+    Data_Storage_Contract data_storage = Data_Storage_Contract(_data_storage_address);
+    data_storage.set_can_start_campaign(investor_address, goal);
+    if(goal == 0) return;
+    emit Investor_Can_Start_Campaign(investor_address, goal);
+  }
+
   /* Set authenticated users, recorded on data store */
   function set_authorized_investor(address investor_address, bool flag) public onlyOwner {
     Data_Storage_Contract data_storage = Data_Storage_Contract(_data_storage_address);
     data_storage.set_authorized_investor(investor_address, flag);
     emit Investor_Authorized(investor_address);
-
   }
 
   function is_authorized_investor(address investor_address)

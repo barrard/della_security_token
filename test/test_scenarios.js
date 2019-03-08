@@ -1,103 +1,105 @@
-const M = require('./methods.js');
-const event_parser = require('./event_parser.js');
-const Della_Security_Token = artifacts.require('Della_Security_Token')
-const Campaign_Crowdsale = artifacts.require('Campaign_Crowdsale')
-const RefundEscrow = artifacts.require('RefundEscrow')
-const Della = artifacts.require('Della')
-const Campaign_Deployer = artifacts.require('Campaign_Deployer')
-const Eth_price_Oracle = artifacts.require('Eth_price_Oracle')
-const expectThrow = require('./helper.js');
+const M = require("./methods.js");
+const event_parser = require("./event_parser.js");
+const Della_Security_Token = artifacts.require("Della_Security_Token");
+const Campaign_Crowdsale = artifacts.require("Campaign_Crowdsale");
+const RefundEscrow = artifacts.require("RefundEscrow");
+const Della = artifacts.require("Della");
+const Campaign_Deployer = artifacts.require("Campaign_Deployer");
+const Eth_price_Oracle = artifacts.require("Eth_price_Oracle");
+const expectThrow = require("./helper.js");
 
-const BN = web3.utils.BN
+const BN = web3.utils.BN;
 
-module.exports = async ()=> {
-  let Campaign_Deployer_inst = await Campaign_Deployer.deployed()
+module.exports = async () => {
+  let Campaign_Deployer_inst = await Campaign_Deployer.deployed();
   let Della_inst = await Della.deployed();
   let eth_price_oracle_inst = await Eth_price_Oracle.deployed();
-  let Della_addr = await Della_inst.address
-  const make_camp = async addr => await Campaign_Crowdsale.at(addr)
-  const make_toke = async addr => await Della_Security_Token.at(addr)
-
+  let Della_addr = await Della_inst.address;
+  const make_camp = async addr => await Campaign_Crowdsale.at(addr);
+  const make_toke = async addr => await Della_Security_Token.at(addr);
 
   return {
-    async get_set_documents(wallet, goal, users){
+    async get_set_documents(wallet, goal, users) {
       let {
         campaign_address,
-        token_address, 
-      } = 
-      await this.make_campaign_and_complete(wallet, goal, users)    
+        token_address
+      } = await this.make_campaign_and_complete(wallet, goal, users);
       /* set some documents */
       let receipt = await Della_inst.setDocument(
-        token_address, 
-        web3.utils.toHex('Test Doc 1'), 
-        "Some URI?", 
-        web3.utils.toHex('SomeHash'),
-        {from:users[0]}
-      )
-      logger.log(receipt)
-      event_parser.parse_raw_logs(receipt)
+        token_address,
+        web3.utils.toHex("Test Doc 1"),
+        "Some URI?",
+        web3.utils.toHex("SomeHash"),
+        { from: users[0] }
+      );
+      logger.log(receipt);
+      event_parser.parse_raw_logs(receipt);
 
       /* Get some socuments */
       let toke = await make_toke(token_address);
-      let doc = await toke.getDocument(
-        web3.utils.toHex('Test Doc 1')
-      )
-      logger.log(doc)
-
-
-
+      let doc = await toke.getDocument(web3.utils.toHex("Test Doc 1"));
+      logger.log(doc);
     },
     /* Helper for making campaing and testing transfers */
-    async prep_users_for_test_campaign_and_transfers(users){
-      let all_users = users
-      let users_who_need_auth = all_users.slice(5, 9)
+    async prep_users_for_test_campaign_and_transfers(users) {
+      let all_users = users;
+      let users_who_need_auth = all_users.slice(5, 9);
       // logger.log(users_who_need_auth)
       /* authorize users */
       let res = await Promise.all(
-        users_who_need_auth.map(async user =>{
-          await this.authorize_user(user, true, {from:one})
-          await this.sign_agreement(user.toString(), {from:user})
+        users_who_need_auth.map(async user => {
+          await this.authorize_user(user, true, { from: one });
+          await this.sign_agreement(user.toString(), { from: user });
         })
-      )
+      );
       /* verify auth */
-      await this.check_valid_users(users_who_need_auth)
+      await this.check_valid_users(users_who_need_auth);
     },
 
-    async make_campaign_then_test_transfers(wallet, goal, users){
-      let all_users = users
+    async make_campaign_then_test_transfers(wallet, goal, users) {
+      let all_users = users;
       /* Users 6-10 are not authorized per prefious test */
       /* Authorize all but one user */
-      await this.prep_users_for_test_campaign_and_transfers(users)
-      users.pop()//remove the last one on the users array, its not authorized!
+      await this.prep_users_for_test_campaign_and_transfers(users);
+      users.pop(); //remove the last one on the users array, its not authorized!
 
       let {
         campaign_address,
-        token_address, 
-      } = 
-      await this.make_campaign_and_complete(wallet, goal, users)
-      await this.check_balanceOf(token_address, Della_addr, "Della_addr")
+        token_address
+      } = await this.make_campaign_and_complete(wallet, goal, users);
+      await this.check_balanceOf(token_address, Della_addr, "Della_addr");
 
       /* Assorted transfers Send mostly covered */
       /* Operator transfer */
       /* Authorize 6 to opperate for 7 */
-      await this.authorize_operator(token_address, users[6], users[7])
+      await this.authorize_operator(token_address, users[6], users[7]);
       /* 6 will transfer 1 token form 7 to 1 */
-      this.opperator_send(token_address, users[7], users[1], 1,
-        'user[6] sending 1 token to users[1] via users[7] operator ',
+      this.opperator_send(
+        token_address,
+        users[7],
+        users[1],
+        1,
+        "user[6] sending 1 token to users[1] via users[7] operator ",
         users[6]
       );
 
       /* Controller transfer ERC1400 */
       await this.controlled_transfer(
-        token_address, users[1], users[2], 3,
+        token_address,
+        users[1],
+        users[2],
+        3,
         "Controlled transfer form users[1], to users[2]",
-        users[0]/* users[0] is default opporator i.e. owner of Della  */
-      )
+        users[0] /* users[0] is default opporator i.e. owner of Della  */
+      );
       await this.controlled_transfer(
-        token_address, users[2], users[3], 1,
+        token_address,
+        users[2],
+        users[3],
+        1,
         "Controller tranfering failed granilarity test",
         users[0]
-      )
+      );
       // assert(await expectThrow(
       //   this.controlled_transfer(
       //     token_address, users[2], users[3], 0.1,
@@ -107,289 +109,333 @@ module.exports = async ()=> {
       // ))
 
       /* Operator transfer to unauthorized user */
-      assert(await expectThrow(
-        this.opperator_send(token_address, users[7], all_users[9], 1,
-          'user[6] sending 1 token to users[1] via users[7] operator ',
-          users[6]
-        ), "all_users[9] is Not authorized to recive tokens"
-      ))
+      assert(
+        await expectThrow(
+          this.opperator_send(
+            token_address,
+            users[7],
+            all_users[9],
+            1,
+            "user[6] sending 1 token to users[1] via users[7] operator ",
+            users[6]
+          ),
+          "all_users[9] is Not authorized to recive tokens"
+        )
+      );
 
       /* Failed transferes */
-      assert(await expectThrow(
-        this.opperator_send(token_address, users[0], users[1], 1, 
-          'Hacked', users[3]),
-        'users[3] is Not authorized opperator of users[0]'
-      ))
-
-
-      
-
-
-
+      assert(
+        await expectThrow(
+          this.opperator_send(
+            token_address,
+            users[0],
+            users[1],
+            1,
+            "Hacked",
+            users[3]
+          ),
+          "users[3] is Not authorized opperator of users[0]"
+        )
+      );
     },
-    async make_campaign_and_complete(wallet, goal, users){
-      let {
-        campaign_address,
-        token_address, 
-      } = 
-        await this.start_crowdsale(wallet, goal);
-      await this.buy_all_campaign_tokens(campaign_address, users)
-      await this.verify_goal_in_USD(campaign_address)
+    async make_campaign_and_complete(wallet, goal, users) {
+      let { campaign_address, token_address } = await this.start_crowdsale(
+        wallet,
+        goal
+      );
+      await this.buy_all_campaign_tokens(campaign_address, users);
+      await this.verify_goal_in_USD(campaign_address);
       return {
         campaign_address,
-        token_address, 
-      }
-
-
+        token_address
+      };
     },
-    async sign_agreement(name, {from}){
+    async sign_agreement(name, { from }) {
       // logger.log({name, from})
-      var ip = (Math.floor(Math.random() * 255) + 1)+"."+(Math.floor(Math.random() * 255) + 0)+"."+(Math.floor(Math.random() * 255) + 0)+"."+(Math.floor(Math.random() * 255) + 0);
+      var ip =
+        Math.floor(Math.random() * 255) +
+        1 +
+        "." +
+        (Math.floor(Math.random() * 255) + 0) +
+        "." +
+        (Math.floor(Math.random() * 255) + 0) +
+        "." +
+        (Math.floor(Math.random() * 255) + 0);
       // console.log(ip)
-      let sign_agreement_receipt = 
-      await Della_inst.sign_terms_and_agreement(
-        name, ip, {from}
-      )
-      return sign_agreement_receipt
-
+      let sign_agreement_receipt = await Della_inst.sign_terms_and_agreement(
+        name,
+        ip,
+        { from }
+      );
+      return sign_agreement_receipt;
     },
 
-    async authorize_user(user, flag, {from}){
-      await Della_inst.set_authorized_investor(
-        user, flag, {from}
-      )
+    async set_can_start_campaign(user, goal, { from }) {
+      await Della_inst.set_can_start_campaign(user, goal, { from });
     },
 
-    async verify_goal_in_USD(campaign_address){
-      let camp = await make_camp(campaign_address)
-      let wei_raised = await camp.weiRaised()
-      var goal = await camp.goal()
-      let goal_reached = await camp.goalReached()
-      let is_finalized = await camp.finalized()
-      logger.log({is_finalized})
-      let is_goal_met = wei_raised >= goal 
-      logger.log({is_goal_met, goal_reached})
+    async authorize_user(user, flag, { from }) {
+      await Della_inst.set_authorized_investor(user, flag, { from });
+    },
+
+    async verify_goal_in_USD(campaign_address) {
+      let camp = await make_camp(campaign_address);
+      let wei_raised = await camp.weiRaised();
+      var goal = await camp.goal();
+      let goal_reached = await camp.goalReached();
+      let is_finalized = await camp.finalized();
+      logger.log({ is_finalized });
+      let is_goal_met = wei_raised >= goal;
+      logger.log({ is_goal_met, goal_reached });
       goal = goal.toString();
-      wei_raised = wei_raised.toString()
-  logger.log({wei_raised, goal})
+      wei_raised = wei_raised.toString();
+      logger.log({ wei_raised, goal });
       /* Total value raised USD? */
       // var rate = await camp.rate()
-      var eth_price = await eth_price_oracle_inst.get_eth_price()
-      var eth_P = eth_price[0].toString()
-      logger.log({eth_P})
-      logger.log({eth_price})
-      let eth_rasied = web3.utils.fromWei(new web3.utils.BN(wei_raised), 'ether')
-      logger.log({eth_rasied})
-      let USDRaised = Math.round(eth_P*eth_rasied/100);
-      logger.log({USDRaised})
-
-
+      var eth_price = await eth_price_oracle_inst.get_eth_price();
+      var eth_P = eth_price[0].toString();
+      logger.log({ eth_P });
+      logger.log({ eth_price });
+      let eth_rasied = web3.utils.fromWei(
+        new web3.utils.BN(wei_raised),
+        "ether"
+      );
+      logger.log({ eth_rasied });
+      let USDRaised = Math.round((eth_P * eth_rasied) / 100);
+      logger.log({ USDRaised });
     },
-    async buy_all_campaign_tokens(campaign_address, users_addresses){
-      let campaign_crowdsale = await Campaign_Crowdsale.at(campaign_address)
-      let token_address = await campaign_crowdsale.token_address()
+    async buy_all_campaign_tokens(campaign_address, users_addresses) {
+      let campaign_crowdsale = await Campaign_Crowdsale.at(campaign_address);
+      let token_address = await campaign_crowdsale.token_address();
       let token = await Della_Security_Token.at(token_address);
       var tokens_remaining = await token.balanceOf(campaign_address);
-      tokens_remaining = web3.utils.fromWei(tokens_remaining, 'ether')//bring the number down
-      logger.log({tokens_remaining})
-      let tokens_each = Math.ceil(tokens_remaining/users_addresses.length)
-      logger.log({tokens_each})
+      tokens_remaining = web3.utils.fromWei(tokens_remaining, "ether"); //bring the number down
+      logger.log({ tokens_remaining });
+      let tokens_each = Math.ceil(tokens_remaining / users_addresses.length);
+      logger.log({ tokens_each });
       let x = 0;
-      while(tokens_remaining > 0){
-        logger.log(`looop = ${x}`)
-        let token_count = tokens_remaining > tokens_each ? tokens_each:tokens_remaining
-        logger.log({token_count})
-        await this.buy_campaign_tokens(campaign_address, token_count, users_addresses[x])
+      while (tokens_remaining > 0) {
+        logger.log(`looop = ${x}`);
+        let token_count =
+          tokens_remaining > tokens_each ? tokens_each : tokens_remaining;
+        logger.log({ token_count });
+        await this.buy_campaign_tokens(
+          campaign_address,
+          token_count,
+          users_addresses[x]
+        );
         tokens_remaining -= tokens_each;
-        x++;//users iterator
+        x++; //users iterator
       }
     },
-    async buy_campaign_tokens(campaign_address, token_value, user_address){
-      let campaign_crowdsale = await Campaign_Crowdsale.at(campaign_address)
-      let rate = await campaign_crowdsale.rate()//20000000000000000000
+    async buy_campaign_tokens(campaign_address, token_value, user_address) {
+      let campaign_crowdsale = await Campaign_Crowdsale.at(campaign_address);
+      let rate = await campaign_crowdsale.rate(); //20000000000000000000
       rate = new web3.utils.BN(rate);
-      logger.log(`Rate is ${rate}`)
-      logger.log(web3.utils.fromWei(rate, 'ether'))//  35971223021582733
-      logger.log({token_value})
-      logger.log(typeof token_value)
-      let token_count = new web3.utils.BN(token_value)
-      logger.log({token_count})
-      let val_for_tokens = rate.mul(token_count)
-      logger.log({val_for_tokens})
-      logger.log(`Val`.green+` for tokens is `+`${val_for_tokens}`.yellow)
-      logger.log(`User `.blue+`${user_address}`+` Buying tokens`.white)
-      let buy_token_receipt = 
-        await campaign_crowdsale.
-          sendTransaction({
-              from:user_address, value: val_for_tokens
-            });
+      logger.log(`Rate is ${rate}`);
+      logger.log(web3.utils.fromWei(rate, "ether")); //  35971223021582733
+      logger.log({ token_value });
+      logger.log(typeof token_value);
+      let token_count = new web3.utils.BN(token_value);
+      logger.log({ token_count });
+      let val_for_tokens = rate.mul(token_count);
+      logger.log({ val_for_tokens });
+      logger.log(`Val`.green + ` for tokens is ` + `${val_for_tokens}`.yellow);
+      logger.log(`User `.blue + `${user_address}` + ` Buying tokens`.white);
+      let buy_token_receipt = await campaign_crowdsale.sendTransaction({
+        from: user_address,
+        value: val_for_tokens
+      });
       return buy_token_receipt;
-
     },
-    check_token_purchase(receipt){
-      let data = event_parser._get_event_data_from_logs(receipt.logs, "TokensPurchased")
-      logger.log(data)
-      let value = data['value'].toString()
-      let amount = data['amount'].toString()
-      let refund_amount = data['refund_amount'].toString()
-      logger.log({value, amount, refund_amount})
+    check_token_purchase(receipt) {
+      let data = event_parser._get_event_data_from_logs(
+        receipt.logs,
+        "TokensPurchased"
+      );
+      logger.log(data);
+      let value = data["value"].toString();
+      let amount = data["amount"].toString();
+      let refund_amount = data["refund_amount"].toString();
+      logger.log({ value, amount, refund_amount });
       /* Verify balanceOf */
-
     },
-    async check_balanceOf(token_address, user_address, msg){
+    async check_balanceOf(token_address, user_address, msg) {
       try {
         let toke = await make_toke(token_address);
         let bal = await toke.balanceOf(user_address);
-        logger.log(`Balance of ${msg || user_address}`)
-        let token_bal = web3.utils.fromWei(bal, 'ether')
-        logger.log(token_bal.toString())
+        logger.log(`Balance of ${msg || user_address}`);
+        logger.log(bal)
+        let token_bal = web3.utils.fromWei(bal, "ether");
+        logger.log(token_bal.toString());
       } catch (err) {
-        logger.log('err'.bgRed)
-        logger.log(err)
+        logger.log("err".bgRed);
+        logger.log(err);
       }
     },
 
     async controlled_transfer(
-      token_address, _from,
-       _to, amount, _opperator_data,
-      opporator){
+      token_address,
+      _from,
+      _to,
+      amount,
+      _opperator_data,
+      opporator
+    ) {
       let op_data = web3.utils.toHex(_opperator_data);
-      let token_amount = web3.utils.toWei(new BN(amount), 'ether')
+      let token_amount = web3.utils.toWei(new BN(amount), "ether");
 
       let receipt = await Della_inst.controlled_transfer(
-        token_address, _from, _to, token_amount, op_data,
-        {from:opporator}
-      )
+        token_address,
+        _from,
+        _to,
+        token_amount,
+        op_data,
+        { from: opporator }
+      );
       // logger.log(receipt)
-      event_parser.parse_raw_logs(receipt)
+      event_parser.parse_raw_logs(receipt);
     },
 
-    async authorize_operator(token_address, opperator, _for){
+    async authorize_operator(token_address, opperator, _for) {
       let toke = await make_toke(token_address);
-      await toke.authorizeOperator(opperator, {from:_for})
-
+      await toke.authorizeOperator(opperator, { from: _for });
     },
-    async opperator_send(token_address,from, to, amount, data, opperator){
+    async opperator_send(token_address, from, to, amount, data, opperator) {
       try {
         let toke = await make_toke(token_address);
-        let token_amount = web3.utils.toWei(new BN(amount), 'ether')
-        let user_data = web3.utils.toHex('');
+        let token_amount = web3.utils.toWei(new BN(amount), "ether");
+        let user_data = web3.utils.toHex("");
         let opperator_data = web3.utils.toHex(data);
         let receipt = await toke.operatorSend(
-          from, to, token_amount, user_data, opperator_data
-          , {from:opperator}
-          )
-        event_parser.parse_logs(receipt)
+          from,
+          to,
+          token_amount,
+          user_data,
+          opperator_data,
+          { from: opperator }
+        );
+        event_parser.parse_logs(receipt);
       } catch (err) {
-        logger.log('err'.bgRed)
-        if(!err.reason)logger.log(err)
-        else logger.log(err.reason)
-        throw(err.reason)
+        logger.log("err".bgRed);
+        if (!err.reason) logger.log(err);
+        else logger.log(err.reason);
+        throw err.reason;
       }
     },
 
-    async token_transfer(from, to, value, token_address, data){
+    async token_transfer(from, to, value, token_address, data) {
       try {
-        let token_val = web3.utils.toWei(new BN(value), 'ether')
+        let token_val = web3.utils.toWei(new BN(value), "ether");
         let toke = await make_toke(token_address);
-        var receipt
-        if(data){
-          logger.log('transfer with data')
-          receipt = await toke.transferWithData(to, token_val, web3.utils.toHex(data), {from})
-        }else{
-          logger.log('simple transfer')
-          receipt = await toke.transfer(to, token_val, {from})
+        var receipt;
+        if (data) {
+          logger.log("transfer with data");
+          receipt = await toke.transferWithData(
+            to,
+            token_val,
+            web3.utils.toHex(data),
+            { from }
+          );
+        } else {
+          logger.log("simple transfer");
+          receipt = await toke.transfer(to, token_val, { from });
         }
-        event_parser.parse_logs(receipt)
+        event_parser.parse_logs(receipt);
       } catch (err) {
-        logger.log('err'.bgRed)
-        if(!err.reason)logger.log(err)
-        else logger.log(err.reason)
-        throw(err.reason)
+        logger.log("err".bgRed);
+        if (!err.reason) logger.log(err);
+        else logger.log(err.reason);
+        throw err.reason;
       }
-
-
     },
-    async send_tokens(from, to, value, token_address, data){
+    async send_tokens(from, to, value, token_address, data) {
       try {
-        let token_val = web3.utils.toWei(new BN(value), 'ether')
-        logger.log(`try send ${token_val.toString()}`)
-        let toke = await make_toke(token_address)
-        var receipt
-        if(data){
-          receipt = await toke.methods['send(address,uint256,bytes)'](to, token_val, web3.utils.toHex(data), {from})          
-        }else{
-          receipt = await toke.methods['send(address,uint256)'](to, token_val, {from})          
+        let token_val = web3.utils.toWei(new BN(value), "ether");
+        logger.log(`try send ${token_val.toString()}`);
+        let toke = await make_toke(token_address);
+        var receipt;
+        if (data) {
+          receipt = await toke.methods["send(address,uint256,bytes)"](
+            to,
+            token_val,
+            web3.utils.toHex(data),
+            { from }
+          );
+        } else {
+          receipt = await toke.methods["send(address,uint256)"](to, token_val, {
+            from
+          });
         }
-        event_parser.parse_logs(receipt)
+        event_parser.parse_logs(receipt);
       } catch (err) {
-        logger.log('err'.bgRed)
-        if(!err.reason)logger.log(err)
-        else logger.log(err.reason)
-        throw(err.reason)
+        logger.log("err".bgRed);
+        if (!err.reason) logger.log(err);
+        else logger.log(err.reason);
+        throw err.reason;
       }
-
-
     },
-    async check_valid_users(user_list){
+    async check_valid_users(user_list) {
       let res = await Promise.all(
-        user_list.map(async user =>{
-          let terms = await Della_inst.has_signed_terms_and_agreement(user)
-          let auth = await Della_inst.is_authorized_investor(user)
-          return terms && auth
+        user_list.map(async user => {
+          let terms = await Della_inst.has_signed_terms_and_agreement(user);
+          let auth = await Della_inst.is_authorized_investor(user);
+          return terms && auth;
         })
-      )
-      logger.log(res)
-
-
+      );
+      logger.log(res);
     },
-    async start_crowdsale(wallet_address, usd_goal){
-      let crowdsale_receipt =  await Della_inst.make_tokenized_campaign(
-        usd_goal,//uint goal, in USD? 
-        wallet_address,//address wallet, 
-        2//uint256 time_limit, in seconds
-      , {
-        from:wallet_address
-      })
+    async start_crowdsale(wallet_address, usd_goal) {
+      let crowdsale_receipt = await Della_inst.make_tokenized_campaign(
+        usd_goal, //uint goal, in USD?
+        // wallet_address, //address wallet,NO SET TO MSG.SENDER
+        2, //uint256 time_limit, in seconds
+        {
+          from: wallet_address
+        }
+      );
       // logger.log(crowdsale_receipt.logs)
       // event_parser.parse_raw_logs(crowdsale_receipt.receipt.rawLogs)
       let {
-        campaign_address, token_address
-      } = 
-      event_parser.parse_new_campaign_details(
-        crowdsale_receipt.logs)
+        campaign_address,
+        token_address
+      } = event_parser.parse_new_campaign_details(crowdsale_receipt.logs);
 
-        /* ensure a few things */
-        //TODO check for events Campagin Created?
-        
-        //create instance of the first campaign
-        let campaign_crowdsale = await Campaign_Crowdsale.at(campaign_address)
-        let della_security_token = await Della_Security_Token.at(token_address)
-        let escrow_address = await campaign_crowdsale.escrow_address()
-        logger.log({escrow_address})
-        let escrow_inst = await RefundEscrow.at(escrow_address)
-        let bene = await escrow_inst.beneficiary()
-        logger.log({bene})
+      /* ensure a few things */
+      //TODO check for events Campagin Created?
 
-        return {
-          campaign_address, token_address
-        }
-   
+      //create instance of the first campaign
+      let campaign_crowdsale = await Campaign_Crowdsale.at(campaign_address);
+      let della_security_token = await Della_Security_Token.at(token_address);
+      let escrow_address = await campaign_crowdsale.escrow_address();
+      logger.log({ escrow_address });
+      let escrow_inst = await RefundEscrow.at(escrow_address);
+      let bene = await escrow_inst.beneficiary();
+      logger.log({ bene });
 
+      return {
+        campaign_address,
+        token_address
+      };
     },
-    async verify_investor_signed_agreement(receipt){
-      let logs = receipt.logs
-      let signed_agreement_event = event_parser._get_event_data_from_logs(logs, 'Terms_and_agreement_signed')
-      logger.log(signed_agreement_event)
+    async verify_investor_signed_agreement(receipt) {
+      let logs = receipt.logs;
+      let signed_agreement_event = event_parser._get_event_data_from_logs(
+        logs,
+        "Terms_and_agreement_signed"
+      );
+      logger.log(signed_agreement_event);
     },
-  
-    async calc_rate(goal_usd){
-      let test_cal = await Campaign_Deployer_inst._calculate_token_supply_and_rate(goal_usd)
-      logger.log(test_cal[0].toString())
-      logger.log(test_cal[1].toString())
-      logger.log(test_cal[2].toString())
-      logger.log(test_cal[3].toString())
-      logger.log(test_cal[4].toString())
+
+    async calc_rate(goal_usd) {
+      let test_cal = await Campaign_Deployer_inst._calculate_token_supply_and_rate(
+        goal_usd
+      );
+      logger.log(test_cal[0].toString());
+      logger.log(test_cal[1].toString());
+      logger.log(test_cal[2].toString());
+      logger.log(test_cal[3].toString());
+      logger.log(test_cal[4].toString());
     }
-  }
-}
+  };
+};

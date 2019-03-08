@@ -47,6 +47,7 @@ contract Data_Storage is Ownable{
   mapping(address=>User_Signature) private _user_signature;
   mapping(address=>bool) private _enabled_campaigns;
   mapping(address=>bool) private _authorized_investors;
+  mapping(address=>uint) private _can_start_campaign;
   mapping(address => mapping(address=>bool)) private _is_controller_for;
   mapping(address => address[]) private _controllers_for;
 
@@ -84,10 +85,19 @@ contract Data_Storage is Ownable{
     return _tokenized_campaign_count;
   }
 
+/* Changed form can start campaign to just authorized investor */
   function is_authorized(address investor_address) view external returns(bool){
     /* ensure they signed the terms and agreement */
     require(_terms_and_agreement_signed[investor_address], "Terms and Agreement are not signed");
     require(_authorized_investors[investor_address], "Investor Not Authorized");
+    return true;
+  }
+/* Can start campaign of specific value */
+  function can_start_campaign(address investor_address, uint goal) view external returns(bool){
+    /* ensure they signed the terms and agreement */
+    require(_terms_and_agreement_signed[investor_address], "Terms and Agreement are not signed");
+    require((_can_start_campaign[investor_address] == goal)
+    &&(_can_start_campaign[investor_address] != 0), "Your not currently allowed to start a campaign");
     return true;
   }
 
@@ -100,6 +110,10 @@ contract Data_Storage is Ownable{
     _tokenized_campaign_count++;
     // _add_controller_for(token_address, this.owner());
 
+  }
+
+  function get_can_start_campaign(address investor_address) public view returns (uint){
+    return _can_start_campaign[investor_address];
   }
 
   /* Get campaign from the array by index */
@@ -143,7 +157,10 @@ contract Data_Storage is Ownable{
     return _terms_and_agreement_signed[investor_address];
   }
 
-
+  /* Set allowed to start gampaign and the goal amount */
+    function set_can_start_campaign(address investor_address, uint goal) public write_access{
+    _can_start_campaign[investor_address] = goal;
+  }
 
   /* Mark investor as authorized to receive/send tokens */
   function set_authorized_investor(address investor_address, bool flag) public write_access{

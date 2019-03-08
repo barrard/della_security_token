@@ -34,14 +34,15 @@ contract Campaign_Deployer is Ownable {
   address private _resitricted_token_service_address;
   address private _token_creator;
 
+  address public Della_Stable_Token_Address;
   uint private campaign_count;
   /* FOR TESTING ONLY */
   address public ERC820Registry_Address;
 
   
-  constructor(address della_address, address registry_address ) public {
+  constructor(address della_address, address Della_Stable_Token, address registry_address ) public {
     campaign_count = 0; 
-
+    Della_Stable_Token_Address = Della_Stable_Token; 
     ERC820Registry_Address = registry_address;
     _della_address = della_address;
     
@@ -158,6 +159,7 @@ contract Campaign_Deployer is Ownable {
        Della_Security_Token_address,
       time_limit,
       address(this),
+      Della_Stable_Token_Address,
       /* FOR TESTING ONLY */
       ERC820Registry_Address
     );

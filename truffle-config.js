@@ -65,6 +65,7 @@ module.exports = {
         host:       'localhost',
         port:       8545,
         network_id: '*',
+        gas:6721975
         // gasPrice:   0x1,
         // gas:        0x1fffffffffffff
     },

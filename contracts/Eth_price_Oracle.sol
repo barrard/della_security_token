@@ -27,7 +27,7 @@ contract Eth_price_Oracle is Ownable {
   );
 
   constructor () public {
-    _price = 15400;//13900;//$100.00
+    _price = 109999;//13900;//$100.00
     _price_timestamp = block.timestamp;
     _block = block.number;
     _url = 'google.com';
@@ -42,7 +42,7 @@ contract Eth_price_Oracle is Ownable {
   }
 
   function set_price(uint _new_price) public onlyOwner {
-    _price = _new_price;
+    _price = _new_price*100;
     _price_timestamp = block.timestamp;
     emit NEW_ETH_PRICE(_price, _price_timestamp);
   }

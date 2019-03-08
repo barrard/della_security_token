@@ -48,6 +48,9 @@ contract Crowdsale is ReentrancyGuard {
     // Amount of wei raised
     uint256 private _weiRaised;
 
+    //stable tokens raised
+    uint private _stable_tokens_raised;
+
     /**
      * Event for token purchase logging
      * @param purchaser who paid for the tokens
