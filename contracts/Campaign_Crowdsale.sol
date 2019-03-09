@@ -3,6 +3,21 @@ pragma solidity ^0.5.0;
 import './OZ_basics/crowdsale/distribution/RefundableCrowdsale.sol';
 import './ERC820/ERC820Client.sol';
 
+contract Della_stable_token_iface_for_campaign_refund{
+      function send(address to, uint256 amount, bytes calldata userData) external;
+}
+
+contract campaign_crowdsale_della_security_token_proto{
+    // function send(address to, uint256 amount) public;
+    function send(address to, uint256 amount, bytes memory userData) public;
+    // function mint(address _tokenHolder, uint256 _amount, bytes memory _operatorData) public;
+    // function set_campaign_address(address campaign_address) public;
+/*     function balanceOf(address owner) external view returns (uint256);
+    function allowance(address owner, address spender) external view returns (uint256);
+ */
+
+}
+
 
 contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
   using SafeMath for uint256;
@@ -14,11 +29,19 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
   address private _campaign_deployer;
   address public _Della_Stable_Token_Address;
   
-  CS_ERC777Token private _token;
-  event Tokens_For_Tokens(
-          uint _amount,
-          uint campaign_token_amount,
-          uint refund
+  campaign_crowdsale_della_security_token_proto private _token;
+  event Tokens_received_For_Change(
+    uint amount,
+    bytes operatorData,
+    address _from,
+    address _operator,
+    address msg_sender
+  );
+  event Tokens_received_For_Tokens(
+    address  token_address, address  from,
+          uint indexed _amount,
+          uint indexed campaign_token_amount,
+          uint indexed refund
         );
   event  Send_It(
         address operator,
@@ -29,9 +52,10 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
         bytes operatorData); 
 
   event Receive_It(
-        address operator,
+    address token_address,
+        address indexed operator,
         address indexed from,
-        address indexed to,
+        address  to,
         uint indexed amount,
         bytes userData,
         bytes operatorData);
@@ -61,6 +85,7 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
     _campaign_deployer = campaign_deployer;
     setInterfaceImplementation('ERC777TokensRecipient', address(this));
     setInterfaceImplementation('ERC777TokensSender', address(this));
+    _token = campaign_crowdsale_della_security_token_proto(_token_address);
 
 
   }
@@ -92,21 +117,78 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
     bytes memory _userData,
     bytes memory _operatorData) public{
       /* Tokens Received should only be from the inital minting */
-      require((_from == address(0)) || (_from == address(_Della_Stable_Token_Address)), "Only receive tokens from minting process, i.e. _From address 0x0");
+      // require(msg.sender == address(_Della_Stable_Token_Address), 'FUCK THIS');
+      // require( ), 
+      // "Only receive tokens from minting process, or Della Stable Tokens");
 
-      if(_from == address(_Della_Stable_Token_Address)){
-        /* divide amount buy the rate */
+      if( /* Initial security tokens */
+        (msg.sender == address(_token_address)) &&
+        _operator == address(_campaign_deployer) &&
+          (_from == address(0)) 
+      ){
+        emit Tokens_received_For_Change(
+          _amount, 
+          _operatorData,
+           _from, 
+           _operator, 
+           msg.sender);
+        return;
+      }
+      else if(/* Change minted to be returned later? */
+        (msg.sender == address(_Della_Stable_Token_Address)) &&
+          (_from == address(0)) 
+      ){
+           
+      emit Tokens_received_For_Change(
+          _amount, 
+          _operatorData,
+           _from, 
+           _operator, 
+           msg.sender);
+        return;
+      }else if(/* user wants to buy tokens for tokens */
+             (msg.sender == address(_Della_Stable_Token_Address)) &&
+          (_from == _operator) 
+      ){
+         /* divide amount buy the rate */
         require(_amount > 0, "Send more than 0 Stable tokens");
-        uint campaign_token_amount = _amount.div(511);
-        uint refund = (campaign_token_amount.mul(511)).sub(_amount);
-        emit Tokens_For_Tokens(
+        uint campaign_token_amount = _amount.div(51).div(1 ether);
+        uint refund = _amount.sub((campaign_token_amount.mul(51).mul(1 ether)));
+        if(refund > 0){
+          Della_stable_token_iface_for_campaign_refund token = 
+          Della_stable_token_iface_for_campaign_refund(
+            _Della_Stable_Token_Address);
+          token.send(_from, refund, "Refunding extra tokens");
+        }
+        _token.send(_from, campaign_token_amount.mul(1 ether), "Campaing Token Purchased with Della Stable Tokens");
+        emit Tokens_received_For_Tokens(
+          msg.sender,
+          _from,
           _amount,
           campaign_token_amount,
-          refund
+          0//refund
         );
+              emit Tokens_received_For_Change(
+          _amount, 
+          _operatorData,
+           _from, 
+           _operator, 
+           msg.sender);
+        return;
+      }else{
+
+                 emit Tokens_received_For_Change(
+          _amount, 
+          _operatorData,
+           _from, 
+           _operator, 
+           msg.sender);
+        require(false, 'Cant receive tokens under these circumstances');
       }
 
+
       emit Receive_It(
+        msg.sender,
         _operator,
         _from,
         _to,

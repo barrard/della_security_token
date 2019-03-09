@@ -6,7 +6,7 @@ import "../math/SafeMath.sol";
 import "../utils/ReentrancyGuard.sol";
 
 contract CS_ERC777Token{
-    function send(address to, uint256 amount) public;
+    // function send(address to, uint256 amount) public;
     function send(address to, uint256 amount, bytes memory userData) public;
     function mint(address _tokenHolder, uint256 _amount, bytes memory _operatorData) public;
     function set_campaign_address(address campaign_address) public;
@@ -206,7 +206,7 @@ contract Crowdsale is ReentrancyGuard {
         address beneficiary, 
         uint256 tokenAmount) 
         internal {
-        _token.send(beneficiary, tokenAmount);
+        _token.send(beneficiary, tokenAmount, "Thank you for purchasing tokens");
     }
 
     /**

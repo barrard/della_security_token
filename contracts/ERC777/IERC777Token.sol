@@ -11,7 +11,7 @@ interface ERC777Token_iface {
     function granularity() external view returns (uint256);
     function balanceOf(address owner) external view returns (uint256);
 
-    function send(address to, uint256 amount) external;
+    // function send(address to, uint256 amount) external;
     function send(address to, uint256 amount, bytes calldata userData) external;
 
     function authorizeOperator(address operator) external;

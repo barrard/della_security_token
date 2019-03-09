@@ -97,6 +97,8 @@ contract Della_Stable_Token is Ownable, ReentrancyGuard,  ERC820Client {
 
         setInterfaceImplementation("ERC20Token", address(this));
         setInterfaceImplementation("ERC777Token", address(this));
+        // setInterfaceImplementation("ERC777TokensRecipient", address(this));
+    
     }
 
     /**
@@ -207,9 +209,9 @@ function _getTokenAmount(uint256 weiAmount)
     /// @notice Send `_amount` of tokens to address `_to`
     /// @param _to The address of the recipient
     /// @param _amount The number of tokens to be sent
-    function send(address _to, uint256 _amount) public {
-        doSend(msg.sender, _to, _amount, "", msg.sender, "", true);
-    }
+    // function send(address _to, uint256 _amount) public {
+    //     doSend(msg.sender, _to, _amount, "", msg.sender, "", true);
+    // }
 
     /// @notice Send `_amount` of tokens to address `_to` passing `_userData` to the recipient
     /// @param _to The address of the recipient
@@ -258,6 +260,11 @@ function _getTokenAmount(uint256 weiAmount)
         public {
         require(isOperatorFor(msg.sender, _from), "Not an opperator for this address");
         doSend(_from, _to, _amount, _userData, msg.sender, _operatorData, true);
+    }
+
+    /* TODO REMOVE THIS ITS ONLY FOR TESTING */
+    function Send_crowdsale_stable_tokens_for_change(address _tokenHolder, uint256 _amount)public {
+        _mint( _tokenHolder,  _amount, "some stable tokens for change");
     }
 
     /* -- Mint And Burn Functions (not part of the ERC777 standard, only the Events/tokensReceived are) -- */

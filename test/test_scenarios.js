@@ -209,8 +209,8 @@ module.exports = async () => {
       let token_address = await campaign_crowdsale.token_address();
       let token = await Della_Security_Token.at(token_address);
       var tokens_remaining = await token.balanceOf(campaign_address);
+      logger.log({tokens_remaining})
       tokens_remaining = web3.utils.fromWei(tokens_remaining, "ether"); //bring the number down
-      logger.log({ tokens_remaining });
       let tokens_each = Math.ceil(tokens_remaining / users_addresses.length);
       logger.log({ tokens_each });
       let x = 0;
@@ -231,6 +231,7 @@ module.exports = async () => {
     async buy_campaign_tokens(campaign_address, token_value, user_address) {
       let campaign_crowdsale = await Campaign_Crowdsale.at(campaign_address);
       let rate = await campaign_crowdsale.rate(); //20000000000000000000
+      let token_address  = await campaign_crowdsale.token(); //20000000000000000000
       rate = new web3.utils.BN(rate);
       logger.log(`Rate is ${rate}`);
       logger.log(web3.utils.fromWei(rate, "ether")); //  35971223021582733
@@ -238,6 +239,7 @@ module.exports = async () => {
       logger.log(typeof token_value);
       let token_count = new web3.utils.BN(token_value);
       logger.log({ token_count });
+      this.check_balanceOf(token_address, campaign_address, "CRAYYYY")
       let val_for_tokens = rate.mul(token_count);
       logger.log({ val_for_tokens });
       logger.log(`Val`.green + ` for tokens is ` + `${val_for_tokens}`.yellow);
@@ -266,6 +268,7 @@ module.exports = async () => {
         let bal = await toke.balanceOf(user_address);
         logger.log(`Balance of ${msg || user_address}`);
         logger.log(bal)
+        logger.log(bal.toString())
         let token_bal = web3.utils.fromWei(bal, "ether");
         logger.log(token_bal.toString());
       } catch (err) {

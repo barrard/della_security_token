@@ -71,9 +71,9 @@ contract Della is ERC820Client, Ownable {
   );
   event Investor_Authorized(address indexed investor);
   event Receive_It(
-    address operator,
+    address indexed operator,
     address indexed from,
-    address indexed to,
+    address  to,
     uint indexed amount,
     bytes userData,
     bytes operatorData);
