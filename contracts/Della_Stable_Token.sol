@@ -262,10 +262,6 @@ function _getTokenAmount(uint256 weiAmount)
         doSend(_from, _to, _amount, _userData, msg.sender, _operatorData, true);
     }
 
-    /* TODO REMOVE THIS ITS ONLY FOR TESTING */
-    function Send_crowdsale_stable_tokens_for_change(address _tokenHolder, uint256 _amount)public {
-        _mint( _tokenHolder,  _amount, "some stable tokens for change");
-    }
 
     /* -- Mint And Burn Functions (not part of the ERC777 standard, only the Events/tokensReceived are) -- */
     //

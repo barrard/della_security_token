@@ -80,132 +80,11 @@ contract("Campaign_Deployer", async accounts => {
     await TS.authorize_user(five, true, { from: one });
     const CAN_START_VALUE = 3000
     const ACCOUNT_STARTING_CROWDSALE = three
+    const DST_purchaser= four;
     await TS.set_can_start_campaign(ACCOUNT_STARTING_CROWDSALE, CAN_START_VALUE, { from: one });
 
     /* Testing Stable Tokens purchase */
-    const Della_Stable_Token_addr = await Della_Stable_Token_inst.address;
-    var value_to_buy_DTS = new web3.utils.BN("10");
-    var DST_purchaser = four;
-    value_to_buy_DTS = web3.utils.toWei(value_to_buy_DTS, "ether");
-    let buy_DST_receipt = await Della_Stable_Token_inst.sendTransaction({
-      from: DST_purchaser,
-      value: value_to_buy_DTS
-    });
-
-    let buy_DST_receipt_six = await Della_Stable_Token_inst.sendTransaction({
-      from: six,
-      value: value_to_buy_DTS
-    });
-    // logger.log({ buy_DST_receipt });
-    var dell_event_info = event_parser._get_event_data_from_logs(
-      buy_DST_receipt.logs,
-      "Della_Stable_Coins_Purchased"
-    );
-    logger.log(dell_event_info);
-    to_string(dell_event_info["eth_price"], "eth_price");
-    to_string(dell_event_info["wei_per_penny"], "wei_per_penny");
-    to_string(dell_event_info["weiAmount"], "weiAmount");
-    to_string(dell_event_info["tokens"], "tokens");
-    to_string(dell_event_info["token_bits"], "token_bits");
-
-    // event_parser.parse_raw_logs(buy_DST_receipt);
-    TS.check_balanceOf(
-      Della_Stable_Token_addr,
-      DST_purchaser,
-      "Della_Stable_Token balance DST_purchaser"
-    );
-    
-
-    var { campaign_address, token_address } = await TS.start_crowdsale(
-      ACCOUNT_STARTING_CROWDSALE,
-      CAN_START_VALUE
-    );
-    logger.log({campaign_address, token_address, Della_Stable_Token_addr})
-    TS.check_balanceOf(
-      token_address,
-      campaign_address,
-      "campaing starting tokens"
-    );
-
-    let xx = await Della_Stable_Token_inst.Send_crowdsale_stable_tokens_for_change(
-      campaign_address, web3.utils.toWei(new BN(50), 'ether'), {from:two}
-    )
-    logger.log(xx)
-    TS.check_balanceOf(
-      Della_Stable_Token_addr,
-      campaign_address,
-      "CHANGECOINS"
-    );
-    let campaign_crowdsale11 = await Campaign_Crowdsale.at(campaign_address);
-
- 
-// return
-    let campaign_crowdsale = await Campaign_Crowdsale.at(campaign_address);
-    // logger.log(campaign_crowdsale);
-    // logger.log(campaign_crowdsale.contract.events);
-
-    var tokens_to_send = web3.utils.toWei(new BN(55), "ether");
-
-    let tokens_for_tokens_receipt = await Della_Stable_Token_inst.send(
-      campaign_address, //to
-      tokens_to_send, //amount
-      web3.utils.toHex("I LIKE BUY TOKENS"), //data
-      { from: DST_purchaser }
-    );
-
-    // logger.log(tokens_for_tokens_receipt);
-    // logger.log(tokens_for_tokens_receipt.logs);
-    // logger.log(tokens_for_tokens_receipt.receipt.rawLogs);
-    // event_parser.parse_raw_logs(tokens_for_tokens_receipt);
-    TS.check_balanceOf(
-      Della_Stable_Token_addr,
-      DST_purchaser,
-      "Della_Stable_Token balance one"
-    );
-    TS.check_balanceOf(
-      token_address,
-      DST_purchaser,
-      "campaign_tokens balance DST_PURCAHCER"
-    );
-
-    /* Subscribe to events */
-    let Tokens_received_For_Change = await campaign_crowdsale11.getPastEvents(
-      "Tokens_received_For_Change",
-      {
-        fromBlock: 0,
-        toBlock: "latest"
-      }
-    );
-    Tokens_received_For_Change.forEach(data => logger.log(data.returnValues))
-    // let Tokens_received_For_Tokens = await campaign_crowdsale.getPastEvents(
-    //   "Tokens_received_For_Tokens",
-    //   {
-    //     fromBlock: 0,
-    //     toBlock: "latest"
-    //   }
-    // );
-
-    // logger.log({ Tokens_received_For_Tokens });
-    // // logger.log(Tokens_received_For_Tokens[0].returnValues);
-    // let Receive_It_event = await campaign_crowdsale.getPastEvents(
-    //   "Receive_It",
-    //   {
-    //     fromBlock: 0,
-    //     toBlock: "latest"
-    //   }
-    // );
-
-    // logger.log({ Receive_It_event });
-    // logger.log(Receive_It_event[0].returnValues);
-
-    // let token_calc = await campaign_crowdsale.getPastEvents(
-    //   "Receive_It",
-    //   {
-    //     fromBlock: 0,
-    //     toBlock: "latest"
-    //   }
-    // );
-    // logger.log(Receive_It_event[0].returnValues);
+      TS.Tokens_for_Tokens_purchase(DST_purchaser, CAN_START_VALUE, ACCOUNT_STARTING_CROWDSALE)
 
 
     //return
@@ -325,11 +204,3 @@ contract("Campaign_Deployer", async accounts => {
 //  })
 // }
 
-function to_string(BN, msg) {
-  // const obj={
-  //   [BN]:BN.toString()
-  // }
-  // console.log(obj)
-  console.log(`${msg} is ${BN.toString()}`);
-  return BN.toString();
-}

@@ -7,6 +7,7 @@ const Della = artifacts.require("Della");
 const Campaign_Deployer = artifacts.require("Campaign_Deployer");
 const Eth_price_Oracle = artifacts.require("Eth_price_Oracle");
 const expectThrow = require("./helper.js");
+const Della_Stable_Token = artifacts.require("Della_Stable_Token");
 
 const BN = web3.utils.BN;
 
@@ -15,10 +16,143 @@ module.exports = async () => {
   let Della_inst = await Della.deployed();
   let eth_price_oracle_inst = await Eth_price_Oracle.deployed();
   let Della_addr = await Della_inst.address;
+  let Della_Stable_Token_inst = await Della_Stable_Token.deployed();
+
   const make_camp = async addr => await Campaign_Crowdsale.at(addr);
   const make_toke = async addr => await Della_Security_Token.at(addr);
 
   return {
+     to_string(BN, msg) {
+      // const obj={
+      //   [BN]:BN.toString()
+      // }
+      // console.log(obj)
+      console.log(`${msg} is ${BN.toString()}`);
+      return BN.toString();
+    },
+    
+    async Tokens_for_Tokens_purchase(DST_purchaser, CAN_START_VALUE, ACCOUNT_STARTING_CROWDSALE){
+      const Della_Stable_Token_addr = await Della_Stable_Token_inst.address;
+      var value_to_buy_DTS = new web3.utils.BN("10");
+      var DST_purchaser = DST_purchaser;
+      value_to_buy_DTS = web3.utils.toWei(value_to_buy_DTS, "ether");
+      let buy_DST_receipt = await Della_Stable_Token_inst.sendTransaction({
+        from: DST_purchaser,
+        value: value_to_buy_DTS
+      });
+  
+      let buy_DST_receipt_six = await Della_Stable_Token_inst.sendTransaction({
+        from: six,
+        value: value_to_buy_DTS
+      });
+      // logger.log({ buy_DST_receipt });
+      var dell_event_info = event_parser._get_event_data_from_logs(
+        buy_DST_receipt.logs,
+        "Della_Stable_Coins_Purchased"
+      );
+      logger.log(dell_event_info);
+      this.to_string(dell_event_info["eth_price"], "eth_price");
+      this.to_string(dell_event_info["wei_per_penny"], "wei_per_penny");
+      this.to_string(dell_event_info["weiAmount"], "weiAmount");
+      this.to_string(dell_event_info["tokens"], "tokens");
+      this.to_string(dell_event_info["token_bits"], "token_bits");
+  
+      // event_parser.parse_raw_logs(buy_DST_receipt);
+      this.check_balanceOf(
+        Della_Stable_Token_addr,
+        DST_purchaser,
+        "Della_Stable_Token balance DST_purchaser"
+      );
+      
+  
+      var { campaign_address, token_address } = await this.start_crowdsale(
+        ACCOUNT_STARTING_CROWDSALE,
+        CAN_START_VALUE
+      );
+      // return
+      logger.log({campaign_address, token_address, Della_Stable_Token_addr})
+      this.check_balanceOf(
+        token_address,
+        campaign_address,
+        "campaing starting tokens"
+      );
+  
+      this.check_balanceOf(
+        Della_Stable_Token_addr,
+        campaign_address,
+        "CHANGECOINS"
+      );
+      let campaign_crowdsale11 = await Campaign_Crowdsale.at(campaign_address);
+  
+   
+  // return
+      let campaign_crowdsale = await Campaign_Crowdsale.at(campaign_address);
+      // logger.log(campaign_crowdsale);
+      // logger.log(campaign_crowdsale.contract.events);
+  
+      var tokens_to_send = web3.utils.toWei(new BN(51), "ether");
+  
+      let tokens_for_tokens_receipt = await Della_Stable_Token_inst.send(
+        campaign_address, //to
+        tokens_to_send, //amount
+        web3.utils.toHex("I LIKE BUY TOKENS"), //data
+        { from: DST_purchaser }
+      );
+  
+      // logger.log(tokens_for_tokens_receipt);
+      // logger.log(tokens_for_tokens_receipt.logs);
+      // logger.log(tokens_for_tokens_receipt.receipt.rawLogs);
+      // event_parser.parse_raw_logs(tokens_for_tokens_receipt);
+      this.check_balanceOf(
+        Della_Stable_Token_addr,
+        DST_purchaser,
+        "Della_Stable_Token balance one"
+      );
+      this.check_balanceOf(
+        token_address,
+        DST_purchaser,
+        "campaign_tokens balance DST_PURCAHCER"
+      );
+  
+      /* Subscribe to events */
+      let Tokens_received_For_Change = await campaign_crowdsale11.getPastEvents(
+        "Receive_It",
+        {
+          fromBlock: 0,
+          toBlock: "latest"
+        }
+      );
+      Tokens_received_For_Change.forEach(data => logger.log(data.returnValues))
+      // let Tokens_received_For_Tokens = await campaign_crowdsale.getPastEvents(
+      //   "Tokens_received_For_Tokens",
+      //   {
+      //     fromBlock: 0,
+      //     toBlock: "latest"
+      //   }
+      // );
+  
+      // logger.log({ Tokens_received_For_Tokens });
+      // // logger.log(Tokens_received_For_Tokens[0].returnValues);
+      // let Receive_It_event = await campaign_crowdsale.getPastEvents(
+      //   "Receive_It",
+      //   {
+      //     fromBlock: 0,
+      //     toBlock: "latest"
+      //   }
+      // );
+  
+      // logger.log({ Receive_It_event });
+      // logger.log(Receive_It_event[0].returnValues);
+  
+      // let token_calc = await campaign_crowdsale.getPastEvents(
+      //   "Receive_It",
+      //   {
+      //     fromBlock: 0,
+      //     toBlock: "latest"
+      //   }
+      // );
+      // logger.log(Receive_It_event[0].returnValues);
+    },
     async get_set_documents(wallet, goal, users) {
       let {
         campaign_address,
