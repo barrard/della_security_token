@@ -30,6 +30,8 @@ module.exports = function(deployer, netowrk, accounts) {
     await deployer.deploy(Eth_price_Oracle);
     let Eth_price_Oracle_inst = await Eth_price_Oracle.deployed();
     let Eth_price_Oracle_addr = await Eth_price_Oracle_inst.address;
+    let Eth_price_Oracle_owner = await Eth_price_Oracle_inst.owner()
+    logger.log({Eth_price_Oracle_addr, Eth_price_Oracle_owner})
 
     await deployer.deploy(Della_Stable_Token, Eth_price_Oracle_addr, ERC820Registry_addr);
     let Della_Stable_Token_inst = await Della_Stable_Token.deployed();

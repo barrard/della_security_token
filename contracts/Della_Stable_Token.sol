@@ -48,7 +48,9 @@ contract Della_Stable_Token is Ownable, ReentrancyGuard,  ERC820Client {
         uint wei_per_penny,
         uint256 weiAmount, 
         uint256 tokens,
-        uint256 token_bits
+        uint256 token_bits,
+        uint refund,
+        uint total_spent_on_tokens
 );
  
     event Transfer(address indexed from, address indexed to, uint256 indexed amount);
@@ -117,9 +119,11 @@ contract Della_Stable_Token is Ownable, ReentrancyGuard,  ERC820Client {
         uint256 tokens;
         uint _eth_price;
         uint wei_per_penny;
+        uint refund;
+        uint total_spent_on_tokens;
 
         // calculate token amount to be created
-        (token_bits, tokens, _eth_price, wei_per_penny) = _getTokenAmount(weiAmount);
+        (token_bits, tokens, _eth_price, wei_per_penny, refund, total_spent_on_tokens) = _getTokenAmount(weiAmount);
       
 
 
@@ -133,7 +137,8 @@ contract Della_Stable_Token is Ownable, ReentrancyGuard,  ERC820Client {
             wei_per_penny,
             weiAmount, 
             tokens,
-            token_bits
+            token_bits,
+            refund, total_spent_on_tokens
             );
 
     }
@@ -146,12 +151,17 @@ contract Della_Stable_Token is Ownable, ReentrancyGuard,  ERC820Client {
         require(weiAmount != 0);
     }
 
+
+// tokens/ethprice = 0.01  0.01*1
+
+
+
 function _getTokenAmount(uint256 weiAmount)
-    internal view returns (uint256, uint256, uint, uint)
+    internal view returns (uint256, uint256, uint, uint, uint, uint)
   {
     (uint eth_price, 
-    uint eth_price_timestamp,  
-    string memory url) = 
+    /* uint eth_price_timestamp */,  
+    /* string memory url */) = 
         eth_price_oracle.get_eth_price();
 
     uint wei_per_penny = uint((1 ether)).div(eth_price);
@@ -159,12 +169,14 @@ function _getTokenAmount(uint256 weiAmount)
     uint wei_sent_in_pennies = weiAmount.div(wei_per_penny);
     uint whole_tokens_per_doller = wei_sent_in_pennies.div(100);//remove pennies this is whole tokens, but need to add decimals?
     uint token_bits = (whole_tokens_per_doller.mul(1 ether));
+    uint total_spent_on_tokens = whole_tokens_per_doller.mul(100).mul(wei_per_penny);
+    uint refund = weiAmount.sub(total_spent_on_tokens);
 
           return (
               token_bits, 
           whole_tokens_per_doller, 
           eth_price, 
-          wei_per_penny);
+          wei_per_penny, refund, total_spent_on_tokens);
   }
 
     function _processPurchase(

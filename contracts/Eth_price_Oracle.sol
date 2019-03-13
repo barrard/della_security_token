@@ -42,7 +42,7 @@ contract Eth_price_Oracle is Ownable {
   }
 
   function set_price(uint _new_price) public onlyOwner {
-    _price = _new_price*100;
+    _price = _new_price;
     _price_timestamp = block.timestamp;
     emit NEW_ETH_PRICE(_price, _price_timestamp);
   }

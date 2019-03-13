@@ -30,12 +30,16 @@ module.exports = async () => {
       console.log(`${msg} is ${BN.toString()}`);
       return BN.toString();
     },
+
     
+
     async Tokens_for_Tokens_purchase(DST_purchaser, CAN_START_VALUE, ACCOUNT_STARTING_CROWDSALE){
       const Della_Stable_Token_addr = await Della_Stable_Token_inst.address;
-      var value_to_buy_DTS = new web3.utils.BN("10");
+      var value_to_buy_DTS = 51.01
+      logger.log({value_to_buy_DTS})
       var DST_purchaser = DST_purchaser;
-      value_to_buy_DTS = web3.utils.toWei(value_to_buy_DTS, "ether");
+      value_to_buy_DTS = web3.utils.toWei(value_to_buy_DTS.toString(), "ether");
+      logger.log({value_to_buy_DTS})
       let buy_DST_receipt = await Della_Stable_Token_inst.sendTransaction({
         from: DST_purchaser,
         value: value_to_buy_DTS
@@ -56,6 +60,8 @@ module.exports = async () => {
       this.to_string(dell_event_info["weiAmount"], "weiAmount");
       this.to_string(dell_event_info["tokens"], "tokens");
       this.to_string(dell_event_info["token_bits"], "token_bits");
+      this.to_string(dell_event_info["refund"], "refund");
+      this.to_string(dell_event_info["total_spent_on_tokens"], "total_spent_on_tokens");
   
       // event_parser.parse_raw_logs(buy_DST_receipt);
       this.check_balanceOf(

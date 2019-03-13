@@ -59,6 +59,10 @@ function onFileContent(filename, content) {
   let address;
   if (Object.keys(networks).length) {
     for (let k in networks) {
+      logger.log(k)
+      // if(k == 4) address = networks[k].address//rinkeby
+      if(k == 1552461170857) address = networks[k].address//ganache
+
       const network_data = networks[k];
       address = network_data.address;
     }
