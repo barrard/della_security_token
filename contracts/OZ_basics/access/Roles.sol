@@ -14,7 +14,7 @@ library Roles {
      */
     function add(Role storage role, address account) internal {
         require(account != address(0), "Cant add role to adderess 0x0");
-        require(!has(role, account));
+        require(!has(role, account), "You dont have that role");
 
         role.bearer[account] = true;
     }
@@ -24,7 +24,7 @@ library Roles {
      */
     function remove(Role storage role, address account) internal {
         require(account != address(0), "Cant remove role to adderess 0x0");
-        require(has(role, account));
+        require(has(role, account), "Not your role");
 
         role.bearer[account] = false;
     }

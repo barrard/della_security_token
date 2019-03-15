@@ -27,7 +27,7 @@ contract RefundEscrow is ConditionalEscrow {
      * @param beneficiary The beneficiary of the deposits.
      */
     constructor (address payable beneficiary) public {
-        require(beneficiary != address(0));
+        require(beneficiary != address(0), "refund deneficiary cant be 0x");
         _beneficiary = beneficiary;
         _state = State.Active;
     }

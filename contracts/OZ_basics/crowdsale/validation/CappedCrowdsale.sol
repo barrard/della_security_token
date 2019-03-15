@@ -17,7 +17,7 @@ contract CappedCrowdsale is Crowdsale {
      * @param cap Max amount of wei to be contributed
      */
     constructor (uint256 cap) public {
-        require(cap > 0);
+        require(cap > 0, "cap must be > 0");
         _cap = cap;
     }
 
@@ -33,7 +33,7 @@ contract CappedCrowdsale is Crowdsale {
      * @return Whether the cap was reached
      */
     function capReached() public view returns (bool) {
-        return weiRaised() >= _cap;
+        return stable_tokens_raised() >= _cap;
     }
 
     /**
@@ -43,6 +43,6 @@ contract CappedCrowdsale is Crowdsale {
      */
     function _preValidatePurchase(address beneficiary, uint256 weiAmount) internal view {
         super._preValidatePurchase(beneficiary, weiAmount);
-        require(weiRaised().add(weiAmount) <= _cap);
+        require(stable_tokens_raised().add(weiAmount) <= _cap, "Cap isse");
     }
 }

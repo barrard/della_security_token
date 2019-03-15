@@ -32,7 +32,7 @@ contract ERC1644Controllable is Ownable {
         // Below condition is to restrict the owner/issuer to become the controller as well in ideal world.
         // But for non ideal case issuer could set another address which is not the owner of the token
         // but issuer holds its private key.
-        require(_controller != msg.sender);
+        require(_controller != msg.sender, "Controller cant be msg. sender");
         controller = _controller;
     }
 

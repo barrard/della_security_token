@@ -340,7 +340,7 @@ contract ERC777ReferenceToken is Ownable, /* ERC20Token_iface, */ /* ERC777Token
         callSender(_operator, _from, _to, _amount, _userData, _operatorData);
 
         require(_to != address(0), "Require address to != 0");          // forbid sending to 0x0 (=burning)
-        require(balanceOf(_from) >= _amount, "Cant Send, Not enough token balance to send amount"); // ensure enough funds
+        require(balanceOf(_from) >= _amount, "Cant Send Security Token, Not enough token balance to send amount"); // ensure enough funds
 
         mBalances[_from] = mBalances[_from].sub(_amount);
         mBalances[_to] = mBalances[_to].add(_amount);

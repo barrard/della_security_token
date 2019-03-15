@@ -110,9 +110,39 @@ contract Della_Stable_Token is Ownable, ReentrancyGuard,  ERC820Client {
      * buyTokens directly when purchasing tokens from a contract.
      */
     function () external payable {
-        buy_DST(msg.sender);
+        buy_DST(msg.sender, msg.sender);
     }
-    function buy_DST(address payable beneficiary) public nonReentrant payable {
+
+/* This is for another campaign contract to exchange ETH for DST */
+    function exchange_eth_for(address payable buyer) public payable {
+        require(!isRegularAddress(msg.sender), "This function is only for Campaigns");
+        require(isRegularAddress(buyer), "Buyer should be a regular address");
+        // uint value = msg.value;
+        // address crowdsale_address = msg.sender;
+
+        this.buy_DST.value(msg.value)(msg.sender, buyer);//campaign sent the eth which user sent it
+/* This will mint DST tokens, and send them to Campaign */
+/* This will also callReciver, and  */
+        
+    }
+
+    function addressToBytes(uint _offst, address _input, bytes memory _output) internal pure {
+
+        assembly {
+            mstore(add(_output, _offst), _input)
+        }
+    }
+
+
+
+    /* This is for users to buy DST */
+    function buy_DST(address payable beneficiary, address payable buyer) public nonReentrant payable {
+            bytes memory operator_data;
+     if(isRegularAddress(address(beneficiary))) {
+            operator_data = bytes('');
+        }else{
+            addressToBytes(0, buyer, operator_data);
+        }
         uint256 weiAmount = msg.value;
         _preValidatePurchase(beneficiary, weiAmount);
         uint256 token_bits;
@@ -130,7 +160,7 @@ contract Della_Stable_Token is Ownable, ReentrancyGuard,  ERC820Client {
         // update state
         _weiRaised = _weiRaised.add(weiAmount);
 
-        _processPurchase(beneficiary, token_bits);
+        _processPurchase(beneficiary, token_bits, operator_data);
         emit Della_Stable_Coins_Purchased(
             msg.sender,
             _eth_price,
@@ -147,8 +177,8 @@ contract Della_Stable_Token is Ownable, ReentrancyGuard,  ERC820Client {
         address beneficiary, 
         uint256 weiAmount) 
         internal pure {
-        require(beneficiary != address(0));
-        require(weiAmount != 0);
+        require(beneficiary != address(0), "benefactor cant be address 0");
+        require(weiAmount != 0, 'WeiAmount is 0.');
     }
 
 
@@ -181,18 +211,19 @@ function _getTokenAmount(uint256 weiAmount)
 
     function _processPurchase(
         address payable beneficiary, 
-        uint256 tokenAmount
+        uint256 tokenAmount,
+        bytes memory operator_data
         ) 
         internal {
   
-        _deliverTokens(beneficiary, tokenAmount);
+        _deliverTokens(beneficiary, tokenAmount, operator_data);
     }
 
     function _deliverTokens(
         address beneficiary, 
-        uint256 tokenAmount) 
+        uint256 tokenAmount, bytes memory operator_data) 
         internal {
-        _mint(beneficiary, tokenAmount, "");
+        _mint(beneficiary, tokenAmount, operator_data);
     }
     function withdraw_funds(uint256 _weiAmount) public onlyOwner {
         address payable owner = address(uint160(this.owner())); 
@@ -286,7 +317,7 @@ function _getTokenAmount(uint256 weiAmount)
         requireMultiple(_amount);
         mTotalSupply = mTotalSupply.add(_amount);
         mBalances[_tokenHolder] = mBalances[_tokenHolder].add(_amount);
-
+                    //operator,      from,        to,          value, userdata, operator data
         callRecipient(msg.sender, address(0x0), _tokenHolder, _amount, "", _operatorData, true);
 
         emit Minted(msg.sender, _tokenHolder, _amount, _operatorData);

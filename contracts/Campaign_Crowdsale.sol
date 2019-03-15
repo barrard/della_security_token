@@ -22,18 +22,17 @@ contract campaign_crowdsale_della_security_token_proto{
 contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
   using SafeMath for uint256;
 
-  address private _token_address;
+  address private _security_token_address;
   uint256 private _total_token_bits;//18 decimals, 1 token = 1*10^18 token bits
-  uint256 private _wei_token_rate;
-  uint private _goal_in_wei;
   address private _campaign_deployer;
   address public _Della_Stable_Token_Address;
   
-  campaign_crowdsale_della_security_token_proto private _token;
+  campaign_crowdsale_della_security_token_proto private _security_token;
 
 
   event Tokens_received_For_Tokens(
-    address  token_address, address  from,
+    address  token_address, 
+    address  from,
           uint indexed _amount,
           uint indexed campaign_token_amount,
           uint indexed refund
@@ -46,7 +45,7 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
         bytes userData,
         bytes operatorData); 
 
-  event Receive_It(
+  event Tokens_Received(
     address msg_sender,
         address indexed operator,
         address indexed from,
@@ -56,31 +55,31 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
         bytes operatorData);
 
   constructor(
-    uint goal_in_wei,
-    uint wei_token_rate, 
+    uint token_rate,
+    uint goal,//Number of della stable tokens
     address payable wallet, 
-    uint total_token_bits,
-    address token_address,
+    address security_token_address,
     uint time_limit,
     address campaign_deployer,
     address Della_Stable_Token_Address,
     address ERC820Registry_Address
   )
-    Crowdsale(wei_token_rate, wallet, token_address)
+    Crowdsale( 
+      token_rate, 
+      wallet, 
+      security_token_address, 
+      Della_Stable_Token_Address)
     TimedCrowdsale(time_limit)
-    RefundableCrowdsale(goal_in_wei, wallet)
+    RefundableCrowdsale(goal, wallet)
     ERC820Client(ERC820Registry_Address)
     public
   {
     _Della_Stable_Token_Address = Della_Stable_Token_Address;
-    _token_address = token_address;
-    _total_token_bits = total_token_bits;
-    _wei_token_rate = wei_token_rate;
-    _goal_in_wei = goal_in_wei;
+    _security_token_address = security_token_address;
     _campaign_deployer = campaign_deployer;
     setInterfaceImplementation('ERC777TokensRecipient', address(this));
     setInterfaceImplementation('ERC777TokensSender', address(this));
-    _token = campaign_crowdsale_della_security_token_proto(_token_address);
+    _security_token = campaign_crowdsale_della_security_token_proto(security_token_address);
 
 
   }
@@ -117,7 +116,7 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
       // "Only receive tokens from minting process, or Della Stable Tokens");
 
       if( /* Initial security tokens */
-        (msg.sender == address(_token_address)) &&
+        (msg.sender == address(_security_token_address)) &&
         _operator == address(_campaign_deployer) &&
           (_from == address(0)) 
       ){
@@ -128,11 +127,11 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
         //    _operator, 
         //    msg.sender);
         // return;
-      }
-      else if(/* Change minted to be returned later? */
-        (msg.sender == address(_Della_Stable_Token_Address)) &&
-          (_from == address(0)) 
-      ){
+      // }
+      // else if(/* Change minted to be returned later? */
+      //   (msg.sender == address(_Della_Stable_Token_Address)) &&
+      //     (_from == address(0)) 
+      // ){
            
       // emit Tokens_received_For_Change(
       //     _amount, 
@@ -141,11 +140,37 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
       //      _operator, 
       //      msg.sender);
       //   return;
-      }else if(/* user wants to buy tokens for tokens */
-             (msg.sender == address(_Della_Stable_Token_Address)) &&
-          (_from == _operator) 
+
+
+        /* user wants to buy tokens for tokens */
+      }else if(        
+        (msg.sender == address(_Della_Stable_Token_Address)) &&
+        (_from == _operator) 
       ){
+  
          _handle_tokens_for_tokens_purchase(msg.sender, _amount, _from );
+
+
+        
+      }else if(
+        /* user wants to buy tokens for eth sent to campaign */
+          (msg.sender == address(_Della_Stable_Token_Address)) &&
+          (_Della_Stable_Token_Address == _operator) 
+      ){
+        /* userData holdes the address of the recipient user */
+        address user_address = bytesToAddress(0, _userData);
+        require(user_address !=address(0), "_userData _from_address cant be 0x");
+        // require(false, 'bytesToAddress is working?');
+        // require(false, 'where i want ot be....');
+                      emit Tokens_Received(
+        msg.sender,
+        _operator,
+        _from,
+        _to,
+        _amount,
+        _userData,
+        _operatorData);                   //dst         //dst amt    //user who sent eth to campaign
+         _handle_tokens_for_tokens_purchase(msg.sender, _amount, user_address );
       
         
       }else{
@@ -160,7 +185,7 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
       }
 
 
-      emit Receive_It(
+      emit Tokens_Received(
         msg.sender,
         _operator,
         _from,
@@ -171,21 +196,25 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
   }
 
   function token_address() public view returns(address){
-    return _token_address;
+    return _security_token_address;
   }
 
-  function cal_goal() public view returns (uint, uint){
-    uint _cal_goal = (_total_token_bits.div(1 ether)).mul(_wei_token_rate); 
-    return (_cal_goal, _goal_in_wei);
-  }
+  // function cal_goal() public view returns (uint, uint){
+  //   uint _cal_goal = (_total_token_bits.div(1 ether)).mul(_wei_token_rate); 
+  //   return (_cal_goal, _goal_in_wei);
+  // }
 
   function time_limt() public view returns (uint256 start_time, uint256 end_time, uint256 time_limit){
     return (this.openingTime(), this.closingTime(), this.time_limit());
 
   }
 
-  function _handle_tokens_for_tokens_purchase(address msg_sender, uint _amount, address _from ) internal {
+  function _handle_tokens_for_tokens_purchase(
+    address msg_sender, 
+    uint _amount, 
+    address _from ) internal {
       /* divide amount buy the rate */
+      require(_from != address(0), "_from cannot be 0x..");
     require(_amount > 0, "Send more than 0 Stable tokens");
     uint campaign_token_amount = _amount.div(51).div(1 ether);
     uint refund = _amount.sub((campaign_token_amount.mul(51).mul(1 ether)));
@@ -195,7 +224,7 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
         _Della_Stable_Token_Address);
       token.send(_from, refund, "Refunding extra tokens");
     }
-    _token.send(_from, campaign_token_amount.mul(1 ether), "Campaing Token Purchased with Della Stable Tokens");
+    _security_token.send(_from, campaign_token_amount.mul(1 ether), "Campaing Token Purchased with Della Stable Tokens");
     emit Tokens_received_For_Tokens(
       msg_sender,
       _from,
@@ -204,5 +233,14 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
       refund//refund
     );
   }
+
+
+
+    function bytesToAddress(uint _offst, bytes memory _input) internal pure returns (address _output) {
+        
+        assembly {
+            _output := mload(add(_input, _offst))
+        }
+    } 
 
 }

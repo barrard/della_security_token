@@ -10,10 +10,12 @@ contract CS_ERC777Token{
     function send(address to, uint256 amount, bytes memory userData) public;
     function mint(address _tokenHolder, uint256 _amount, bytes memory _operatorData) public;
     function set_campaign_address(address campaign_address) public;
-/*     function balanceOf(address owner) external view returns (uint256);
-    function allowance(address owner, address spender) external view returns (uint256);
- */
+    function balanceOf(address owner) external view returns (uint256);
+    //function allowance(address owner, address spender) external view returns (uint256);
+}
 
+contract CS_Della_Stable_Token{
+    function exchange_eth_for( address buyer) public payable returns(uint, uint );
 }
 
 /**
@@ -33,20 +35,24 @@ contract Crowdsale is ReentrancyGuard {
     // using SafeERC20 for IERC20;
 
     //address of token
-    address private _token_address;
+    address private _security_token_address;
 
     // The token being sold
-    CS_ERC777Token private _token;
+    CS_ERC777Token private _security_token;
+
+    // The token being sold
+    CS_ERC777Token private _della_stable_token;
 
     // Address where funds are collected
     address payable private _wallet;
 
+    //stable token used to fund campaigns
+    address public _della_stable_token_address;
+
     // How many token units a buyer gets per wei.
 
-    uint256 private _rate;
+    uint256 private _rate;//how many della stable tokens = 1 Security token i.e. 51, or 510
 
-    // Amount of wei raised
-    uint256 private _weiRaised;
 
     //stable tokens raised
     uint private _stable_tokens_raised;
@@ -72,17 +78,22 @@ contract Crowdsale is ReentrancyGuard {
      * token unit. So, if you are using a rate of 1 with a ERC20Detailed token
      * with 3 decimals called TOK, 1 wei will give you 1 unit, or 0.001 TOK.
      * @param wallet Address where collected funds will be forwarded to
-     * @param token_address Address of the token being sold
+     * @param security_token_address Address of the token being sold
      */
-    constructor (uint256 rate, address payable wallet, address token_address) internal {
-        require(rate > 0);
-        require(wallet != address(0));
-        require(token_address != address(0));
-
+    constructor (
+        uint256 rate, //della stable token rate
+      address payable wallet, 
+      address security_token_address, 
+      address della_stable_token_address) internal {
+        require(rate > 0, "rate cannot be 0");
+        require(wallet != address(0), 'wallet address canot be 0');
+        require(security_token_address != address(0), 'security token address cannot be 0');
+        _della_stable_token_address = della_stable_token_address;
         _rate = rate;
         _wallet = wallet;
-        _token_address = token_address;
-        _token = CS_ERC777Token(token_address);
+        _security_token_address = security_token_address;
+        _security_token = CS_ERC777Token(security_token_address);
+        _della_stable_token = CS_ERC777Token(_della_stable_token_address);
     }
 
 
@@ -97,14 +108,15 @@ contract Crowdsale is ReentrancyGuard {
      * buyTokens directly when purchasing tokens from a contract.
      */
     function () external payable {
-        buyTokens(msg.sender);
+        require(false, "Not accepting ETH at this time, please buy some Della Stable Tokens");
+        // buyTokens(msg.sender);
     }
 
     /**
      * @return the token being sold.
      */
     function token() public view returns (CS_ERC777Token) {
-        return _token;
+        return _security_token;
     }
 
     /**
@@ -124,46 +136,48 @@ contract Crowdsale is ReentrancyGuard {
     /**
      * @return the amount of wei raised.
      */
-    function weiRaised() public view returns (uint256) {
-        return _weiRaised;
+    function stable_tokens_raised() public view returns (uint256) {
+        return _stable_tokens_raised;
     }
 
-    /**
-     * @dev low level token purchase ***DO NOT OVERRIDE***
-     * This function has a non-reentrancy guard, so it shouldn't be called by
-     * another `nonReentrant` function.
-     * @param beneficiary Recipient of the token purchase
-     */
-    function buyTokens(address payable beneficiary) public nonReentrant payable {
-        uint256 weiAmount = msg.value;
-        _preValidatePurchase(beneficiary, weiAmount);
-        uint256 token_bits;
-        uint256 tokens;
 
-        // calculate token amount to be created
-        (token_bits, tokens) = _getTokenAmount(weiAmount);
+    // function buyTokens(address payable beneficiary) public nonReentrant payable {
+    //     /* Send the ether to Della_Stable_Token */
+    //     CS_Della_Stable_Token DST = CS_Della_Stable_Token(_della_stable_token_address);
+    //     DST.exchange_eth_for.value(msg.value)(beneficiary);
 
-        //calculate if refunded is needed
-        uint256 refund_amount = weiAmount.sub(tokens.mul(_rate));
 
-        weiAmount = weiAmount.sub(refund_amount);
+        /* Then use the tokens to buy campaign tokens */
 
-        // update state
-        _weiRaised = _weiRaised.add(weiAmount);
+        // uint256 weiAmount = msg.value;
+        // _preValidatePurchase(beneficiary, weiAmount);
+        // uint256 token_bits;
+        // uint256 tokens;
 
-        _processPurchase(beneficiary, token_bits, refund_amount);
-        emit TokensPurchased(
-            msg.sender,
-            beneficiary, 
-            weiAmount, 
-            token_bits, 
-            refund_amount);
+        // // calculate token amount to be created
+        // (token_bits, tokens) = _getTokenAmount(weiAmount);
 
-        _updatePurchasingState(beneficiary, weiAmount);
+        // //calculate if refunded is needed
+        // uint256 refund_amount = weiAmount.sub(tokens.mul(_rate));
 
-        _forwardFunds(weiAmount);
-        _postValidatePurchase(beneficiary, weiAmount);
-    }
+        // weiAmount = weiAmount.sub(refund_amount);
+
+        // // update state
+        // _stable_tokens_raised = _stable_tokens_raised.add(weiAmount);
+
+        // _processPurchase(beneficiary, token_bits, refund_amount);
+        // emit TokensPurchased(
+        //     msg.sender,
+        //     beneficiary, 
+        //     weiAmount, 
+        //     token_bits, 
+        //     refund_amount);
+
+        // _updatePurchasingState(beneficiary, weiAmount);
+
+        // _forwardFunds(weiAmount);
+        // _postValidatePurchase(beneficiary, weiAmount);
+    // }
 
     /**
      * @dev Validation of an incoming purchase. Use require statements to revert state when conditions are not met.
@@ -178,8 +192,8 @@ contract Crowdsale is ReentrancyGuard {
         address beneficiary, 
         uint256 weiAmount) 
         internal view {
-        require(beneficiary != address(0));
-        require(weiAmount != 0);
+        require(beneficiary != address(0), "beneficiary cant be 0x");
+        require(weiAmount != 0, "weiAMount must not be 0");
     }
 
     /**
@@ -206,7 +220,7 @@ contract Crowdsale is ReentrancyGuard {
         address beneficiary, 
         uint256 tokenAmount) 
         internal {
-        _token.send(beneficiary, tokenAmount, "Thank you for purchasing tokens");
+        _security_token.send(beneficiary, tokenAmount, "Thank you for purchasing tokens");
     }
 
     /**

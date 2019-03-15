@@ -45,7 +45,8 @@ module.exports = function(deployer, netowrk, accounts) {
     // logger.log({Della_addr});
 
     /* Deploy Campaign Creator (Deployer)  */
-    await deployer.deploy(Campaign_Deployer, Della_addr, Della_Stable_Token_inst_addr, ERC820Registry_addr);
+    await deployer.deploy(Campaign_Deployer,
+        Della_addr, Della_Stable_Token_inst_addr, ERC820Registry_addr);
     /* Get Campaign Deployer address */
     let Campaign_Deployer_inst = await Campaign_Deployer.deployed();
     let Campaign_Deployer_addr = await Campaign_Deployer_inst.address;

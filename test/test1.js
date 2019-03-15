@@ -44,7 +44,7 @@ contract("Campaign_Deployer", async accounts => {
     let ERC820Registry_inst = await ERC820Registry.deployed();
     let Campaign_Deployer_inst = await Campaign_Deployer.deployed();
     let Della_Stable_Token_inst = await Della_Stable_Token.deployed();
-
+    let Della_Stable_Token_address = await Della_Stable_Token_inst.address
     let ERC820Registry_addr = await ERC820Registry_inst.address;
     let Della_addr = await Della_inst.address;
     let della_owner = await Della_inst.owner();
@@ -84,7 +84,7 @@ contract("Campaign_Deployer", async accounts => {
     await TS.set_can_start_campaign(ACCOUNT_STARTING_CROWDSALE, CAN_START_VALUE, { from: one });
 
     /* Testing Stable Tokens purchase */
-      TS.Tokens_for_Tokens_purchase(DST_purchaser, CAN_START_VALUE, ACCOUNT_STARTING_CROWDSALE)
+      // TS.Tokens_for_Tokens_purchase(DST_purchaser, CAN_START_VALUE, ACCOUNT_STARTING_CROWDSALE)
 
 
     //return
@@ -99,7 +99,7 @@ contract("Campaign_Deployer", async accounts => {
     // await     TS.get_set_documents(three, 10000, [one, two, three, four, five])
 
     /* FULL BAISC TEST */
-    return;
+    // return;
     /* Should fail, only owner of Della may do this */
     assert(
       await expectThrow(
@@ -109,6 +109,7 @@ contract("Campaign_Deployer", async accounts => {
 
     // TS.make_campaign_and_complete(two, 38000, [one, two, three, four, five])
 
+    /* Returns true for valid/authorized users */
     /* All authorized users */
     await TS.check_valid_users([one, two, three, four, five]);
     /* All non-authorized users */
@@ -122,35 +123,51 @@ contract("Campaign_Deployer", async accounts => {
       )
     );
 
+    /* This is the line to set Can start crowdsale */
+    await TS.set_can_start_campaign(two, 3000, { from: one });
+
+
     /* Make campaign, buy some tokens, and try to trade */
     var { campaign_address, token_address } = await TS.start_crowdsale(
       two,
       3000
     );
+    logger.log({campaign_address, token_address})
 
     /* Listed for token_cal event */
-    let token_cal_events = await Campaign_Deployer_inst.getPastEvents(
-      "token_cal",
-      {
-        fromBlock: 0,
-        toBlock: "latest"
-      }
-    );
-    logger.log({
-      token_cal_events
-    })
-    logger.log(token_cal_events[0].returnValues)
+    // let token_cal_events = await Campaign_Deployer_inst.getPastEvents(
+    //   "token_cal",
+    //   {
+    //     fromBlock: 0,
+    //     toBlock: "latest"
+    //   }
+    // );
+    // logger.log({
+    //   token_cal_events
+    // })
+    // logger.log(token_cal_events[0].returnValues)
     // goal_in_wei: '30101800000000000000',
     // rate: '510200000000000000',
     // total_token_bits: '59000000000000000000',
     // della_tokens: '2000000000000000000' }
 
+    /* Authorized investros need to buy Della Stable Tokens */
+//                            Nuber of tokens, address 
+    await TS.buy_della_stable_tokens((5*51), one)
+    await TS.buy_della_stable_tokens((5*51), three)
+
     /* Buy a few tokens */
-    await TS.buy_campaign_tokens(campaign_address, 5, one);
-    var receipt = await TS.buy_campaign_tokens(campaign_address, 5, three);
-    TS.check_token_purchase(receipt);
+    await TS.buy_tokens_with_tokens(5*51, campaign_address, one)
+    var receipt = await TS.buy_tokens_with_tokens(5*51, campaign_address, three)
+    // await TS.buy_campaign_tokens(campaign_address, 5, one);
+    // var receipt = await TS.buy_campaign_tokens(campaign_address, 5, three);
+    // logger.log(receipt)
+    // logger.log(receipt.receipt.logs)
+    // logger.log(receipt.receipt.rawLogs)
+    event_parser.parse_raw_logs(receipt)
     TS.check_balanceOf(token_address, one);
     TS.check_balanceOf(token_address, three);
+    TS.check_balanceOf(token_address, campaign_address);
 
     /* Try and trade tokens, should fail */
 
@@ -164,6 +181,20 @@ contract("Campaign_Deployer", async accounts => {
     /* Finish buying tokens, and try trade again */
     await TS.buy_all_campaign_tokens(campaign_address, [four, five]);
     /* This trade should work */
+        /* Check balances to verify tokens send */
+        TS.check_balanceOf(token_address, one);
+        TS.check_balanceOf(token_address, two);
+        TS.check_balanceOf(token_address, four);
+        TS.check_balanceOf(token_address, five);
+        TS.check_balanceOf(token_address, campaign_address);
+            /* Check balances to verify tokens send */
+    TS.check_balanceOf(Della_Stable_Token_address, one);
+    TS.check_balanceOf(Della_Stable_Token_address, two);
+    TS.check_balanceOf(Della_Stable_Token_address, four);
+    TS.check_balanceOf(Della_Stable_Token_address, five);
+    TS.check_balanceOf(Della_Stable_Token_address, campaign_address);
+
+    return
     /* Send function */
     await TS.send_tokens(one, two, 1, token_address);
     /* Send with data function */

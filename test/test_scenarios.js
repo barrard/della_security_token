@@ -31,24 +31,49 @@ module.exports = async () => {
       return BN.toString();
     },
 
-    
 
-    async Tokens_for_Tokens_purchase(DST_purchaser, CAN_START_VALUE, ACCOUNT_STARTING_CROWDSALE){
+    async buy_della_stable_tokens(amount, purchaser){
+      /* Get current eth price */
+      var eth_price_data = await eth_price_oracle_inst.get_eth_price();
+      let eth_price = eth_price_data['0']
+      logger.log(`eth_price ${eth_price}`)
+      logger.log(`eth_price ${eth_price}`)
+      logger.log(`eth_price ${eth_price}`)
       const Della_Stable_Token_addr = await Della_Stable_Token_inst.address;
-      var value_to_buy_DTS = 51.01
+
+
+      var value_to_buy_DTS = amount/(eth_price/100)//should get refinded 0.001 ether
       logger.log({value_to_buy_DTS})
-      var DST_purchaser = DST_purchaser;
+      var DST_purchaser = purchaser;
       value_to_buy_DTS = web3.utils.toWei(value_to_buy_DTS.toString(), "ether");
       logger.log({value_to_buy_DTS})
       let buy_DST_receipt = await Della_Stable_Token_inst.sendTransaction({
         from: DST_purchaser,
         value: value_to_buy_DTS
       });
+      event_parser.parse_logs(buy_DST_receipt)
+
+      return buy_DST_receipt
   
-      let buy_DST_receipt_six = await Della_Stable_Token_inst.sendTransaction({
-        from: six,
-        value: value_to_buy_DTS
-      });
+    },
+
+    async Tokens_for_Tokens_purchase(DST_purchaser, CAN_START_VALUE, ACCOUNT_STARTING_CROWDSALE){
+      // const Della_Stable_Token_addr = await Della_Stable_Token_inst.address;
+      // logger.log({value_to_buy_DTS})
+      // var DST_purchaser = DST_purchaser;
+      // value_to_buy_DTS = web3.utils.toWei(value_to_buy_DTS.toString(), "ether");
+      // logger.log({value_to_buy_DTS})
+      // let buy_DST_receipt = await Della_Stable_Token_inst.sendTransaction({
+        //   from: DST_purchaser,
+        //   value: value_to_buy_DTS
+        // });
+        const Della_Stable_Token_addr = await Della_Stable_Token_inst.address;
+
+        var value_to_buy_DTS = 51.001//should get refinded 0.001 ether
+        let buy_DST_receipt = await this.buy_della_stable_tokens(value_to_buy_DTS, DST_purchaser)
+        // this.buy_della_stable_tokens(value_to_buy_DTS, six)
+  
+    
       // logger.log({ buy_DST_receipt });
       var dell_event_info = event_parser._get_event_data_from_logs(
         buy_DST_receipt.logs,
@@ -83,28 +108,15 @@ module.exports = async () => {
         "campaing starting tokens"
       );
   
-      this.check_balanceOf(
-        Della_Stable_Token_addr,
-        campaign_address,
-        "CHANGECOINS"
-      );
       let campaign_crowdsale11 = await Campaign_Crowdsale.at(campaign_address);
   
    
   // return
-      let campaign_crowdsale = await Campaign_Crowdsale.at(campaign_address);
+      // let campaign_crowdsale = await Campaign_Crowdsale.at(campaign_address);
       // logger.log(campaign_crowdsale);
       // logger.log(campaign_crowdsale.contract.events);
   
-      var tokens_to_send = web3.utils.toWei(new BN(51), "ether");
-  
-      let tokens_for_tokens_receipt = await Della_Stable_Token_inst.send(
-        campaign_address, //to
-        tokens_to_send, //amount
-        web3.utils.toHex("I LIKE BUY TOKENS"), //data
-        { from: DST_purchaser }
-      );
-  
+      await this.buy_tokens_with_tokens(51, campaign_address, DST_purchaser )
       // logger.log(tokens_for_tokens_receipt);
       // logger.log(tokens_for_tokens_receipt.logs);
       // logger.log(tokens_for_tokens_receipt.receipt.rawLogs);
@@ -122,7 +134,7 @@ module.exports = async () => {
   
       /* Subscribe to events */
       let Tokens_received_For_Change = await campaign_crowdsale11.getPastEvents(
-        "Receive_It",
+        "Tokens_Received",
         {
           fromBlock: 0,
           toBlock: "latest"
@@ -158,6 +170,19 @@ module.exports = async () => {
       //   }
       // );
       // logger.log(Receive_It_event[0].returnValues);
+    },
+    async buy_tokens_with_tokens(amount, campaign_address, DST_purchaser ){
+      var tokens_to_send = web3.utils.toWei(new BN(amount), "ether");
+  
+      let tokens_for_tokens_receipt = await Della_Stable_Token_inst.send(
+        campaign_address, //to
+        tokens_to_send, //amount
+        web3.utils.toHex("I LIKE BUY TOKENS"), //data
+        { from: DST_purchaser }
+      );
+
+      return tokens_for_tokens_receipt
+  
     },
     async get_set_documents(wallet, goal, users) {
       let {
@@ -349,7 +374,7 @@ module.exports = async () => {
       let token_address = await campaign_crowdsale.token_address();
       let token = await Della_Security_Token.at(token_address);
       var tokens_remaining = await token.balanceOf(campaign_address);
-      logger.log({tokens_remaining})
+      logger.log(`tokens_remaining ${tokens_remaining}`)
       tokens_remaining = web3.utils.fromWei(tokens_remaining, "ether"); //bring the number down
       let tokens_each = Math.ceil(tokens_remaining / users_addresses.length);
       logger.log({ tokens_each });
@@ -359,56 +384,61 @@ module.exports = async () => {
         let token_count =
           tokens_remaining > tokens_each ? tokens_each : tokens_remaining;
         logger.log({ token_count });
-        await this.buy_campaign_tokens(
+        await this.buy_della_stable_tokens(token_count*51, users_addresses[x])
+        await this.buy_tokens_with_tokens(
+          token_count*51,
           campaign_address,
-          token_count,
           users_addresses[x]
         );
         tokens_remaining -= tokens_each;
         x++; //users iterator
       }
     },
-    async buy_campaign_tokens(campaign_address, token_value, user_address) {
+    async buy_campaign_tokens(campaign_address, token_count, user_address) {
+      // buy_della_stable_tokens(amount, purchaser)
+      var eth_price_data = await eth_price_oracle_inst.get_eth_price();//100
+      var eth_price = new BN(eth_price_data[0] / 100)
       let campaign_crowdsale = await Campaign_Crowdsale.at(campaign_address);
-      let rate = await campaign_crowdsale.rate(); //20000000000000000000
-      let token_address  = await campaign_crowdsale.token(); //20000000000000000000
-      rate = new web3.utils.BN(rate);
+      let rate = await campaign_crowdsale.rate(); //51
+      /* token_count * rate = total_stable tokens needed $$ */
+      /* total_needed/eth_price = total eth? */
+      let token_address  = await campaign_crowdsale.token(); //
+      rate = new BN(rate);
       logger.log(`Rate is ${rate}`);
-      logger.log(web3.utils.fromWei(rate, "ether")); //  35971223021582733
-      logger.log({ token_value });
-      logger.log(typeof token_value);
-      let token_count = new web3.utils.BN(token_value);
-      logger.log({ token_count });
-      this.check_balanceOf(token_address, campaign_address, "CRAYYYY")
-      let val_for_tokens = rate.mul(token_count);
-      logger.log({ val_for_tokens });
-      logger.log(`Val`.green + ` for tokens is ` + `${val_for_tokens}`.yellow);
+      // logger.log(web3.utils.fromWei(rate, "ether")); //  35971223021582733
+      logger.log( `token_count ${token_count}`);
+      logger.log(typeof token_count);
+      let token_count_BN = new BN(token_count);
+      logger.log( `token_count ${token_count_BN}`);
+      this.check_balanceOf(token_address, campaign_address, 'campaign_address')
+      let dollar_rate = rate /(1000)
+      logger.log(token_count*dollar_rate)
+      let total_dst_needed = token_count*dollar_rate
+      logger.log(`total_dst_needed ${total_dst_needed}`)
+      // let cal_one = (token_count_BN.mul(dollar_rate))
+      logger.log(`dollar_rate ${dollar_rate}`)
+      // logger.log(`cal_one ${cal_one}`)
+      let total_eth = total_dst_needed / (eth_price)
+      logger.log(`cal_two ${total_eth}`)
+      
+      let val_for_tokens = web3.utils.toWei(total_eth.toString(), 'ether')
+      logger.log(`val_for_tokens ${val_for_tokens}`);
+
       logger.log(`User `.blue + `${user_address}` + ` Buying tokens`.white);
       let buy_token_receipt = await campaign_crowdsale.sendTransaction({
         from: user_address,
-        value: val_for_tokens
+        value: val_for_tokens//12.762750000000000000
       });
       return buy_token_receipt;
     },
-    check_token_purchase(receipt) {
-      let data = event_parser._get_event_data_from_logs(
-        receipt.logs,
-        "TokensPurchased"
-      );
-      logger.log(data);
-      let value = data["value"].toString();
-      let amount = data["amount"].toString();
-      let refund_amount = data["refund_amount"].toString();
-      logger.log({ value, amount, refund_amount });
-      /* Verify balanceOf */
-    },
+
+
+
     async check_balanceOf(token_address, user_address, msg) {
       try {
         let toke = await make_toke(token_address);
         let bal = await toke.balanceOf(user_address);
-        logger.log(`Balance of ${msg || user_address}`);
-        logger.log(bal)
-        logger.log(bal.toString())
+        logger.log(`Balance of ${msg || user_address} ${bal}`);
         let token_bal = web3.utils.fromWei(bal, "ether");
         logger.log(token_bal.toString());
       } catch (err) {

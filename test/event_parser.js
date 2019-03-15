@@ -19,7 +19,60 @@ module.exports = {
   parse_raw_logs, 
   parse_new_campaign_details, 
   parse_token_purchase, 
-  _get_event_data_from_logs
+  _get_event_data_from_logs,
+  check_for_logs_event,
+}
+
+
+
+
+function parse_token_purchase(logs) {
+  var { purchaser, beneficiary, value, amount, refund_amount } = _get_event_data_from_logs(logs, "TokensPurchased")
+  value = value.toString()
+  amount = amount.toString()
+  refund_amount = refund_amount.toString()
+  logger.log({purchaser, beneficiary, value, amount, refund_amount})
+}
+
+function parse_new_campaign_details(logs) {
+  //find the log with Campaign_Deployed event
+  // logger.log(`logs length is ${logs.length}`)
+  // logger.log(logs)
+  let Campaign_Deployed_index = logs.findIndex(detail => detail.event == 'Campaign_Deployed')
+  if (Campaign_Deployed_index < 0) throw "Didnt find the Campaign_Deployed event"
+  let data = logs[Campaign_Deployed_index].args
+  // let {campaign_address, token_address, wallet_address} = data
+  return data
+}
+
+function parse_logs(receipt){
+  let logs = receipt.logs
+  if(!logs.length)logger.log(`Empty logs?`.red)
+  logs.map(log =>{
+    
+    logger.log(`${log.event}`.magenta)
+    Object.keys(log.args).forEach(arg=> parse_args(arg, log.args))
+    // logger.log(log.args)
+  })
+}
+
+function parse_args(arg, obj){
+  if(Number.isNaN(parseInt(arg))){
+    logger.log(`${arg} =  ${obj[arg]}`)
+  }
+}
+
+function check_for_logs_event(logs, event_to_find){
+logger.log(logs)
+  logs.forEach(log => {
+        logger.log(log)
+        if(event_to_find == log.event){
+          return log
+        }
+  
+  
+  })
+  
 }
 
 function _get_event_data_from_logs(logs, event_name) {
@@ -33,34 +86,6 @@ function _get_event_data_from_logs(logs, event_name) {
   // let {campaign_address, token_address, wallet_address} = data
   return data
 
-}
-
-function parse_token_purchase(logs) {
-  var { purchaser, beneficiary, value, amount, refund_amount } = _get_event_data_from_logs(logs, "TokensPurchased")
-  value = value.toString()
-  amount = amount.toString()
-  refund_amount = refund_amount.toString()
-  logger.log({purchaser, beneficiary, value, amount, refund_amount})
-}
-
-function parse_new_campaign_details(logs) {
-  //find the log with Campaign_Deployed event
-  logger.log(`logs length is ${logs.length}`)
-  // logger.log(logs)
-  let Campaign_Deployed_index = logs.findIndex(detail => detail.event == 'Campaign_Deployed')
-  if (Campaign_Deployed_index < 0) throw "Didnt find the Campaign_Deployed event"
-  let data = logs[Campaign_Deployed_index].args
-  // let {campaign_address, token_address, wallet_address} = data
-  return data
-}
-
-function parse_logs(receipt){
-  let logs = receipt.logs
-  if(!logs.length)logger.log(`Empty logs?`.red)
-  logs.map(log =>{
-    logger.log(`${log.event}`.magenta)
-    logger.log(log.args)
-  })
 }
 
 
@@ -86,6 +111,7 @@ function parse_raw_logs(RawLogs) {
       if (hash_map[event].hash == func) {
         logger.log('----------------- Event Parser ---------------'.yellow)
         logger.log({ event })
+        // logger.log(log)
         if (topics.length <= 1) return
         topics.shift()//skip the first topic to get input data
         let indexed_data = hash_map[event].inputs.filter(input => input.indexed == true)

@@ -27,8 +27,9 @@ contract Campaign_Deployer is Ownable {
 
   // Crowdsale _new_campaign;
   // ERC20 _token;
-  uint TOKEN_RATE= 5000;// Price of tokens in PENNIES
-
+  //must divide this by 100 at some point
+  uint TOKEN_RATE= 50;// Price in pennies of tokens in della stable tokens
+  uint TOKEN_RATE_PLUS_TAX = 51051;
   address private _Eth_price_Oracle_address;
   address private _della_address;
   address private _resitricted_token_service_address;
@@ -40,11 +41,14 @@ contract Campaign_Deployer is Ownable {
   address public ERC820Registry_Address;
 
   
-  constructor(address della_address, address Della_Stable_Token, address registry_address ) public {
-    campaign_count = 0; 
-    Della_Stable_Token_Address = Della_Stable_Token; 
-    ERC820Registry_Address = registry_address;
-    _della_address = della_address;
+  constructor(
+    address della_address, 
+    address Della_Stable_Token, 
+    address registry_address ) public {
+      campaign_count = 0; 
+      Della_Stable_Token_Address = Della_Stable_Token; 
+      ERC820Registry_Address = registry_address;
+      _della_address = della_address;
     
   }
 
@@ -89,17 +93,11 @@ contract Campaign_Deployer is Ownable {
 
 
   function _calculate_token_supply_and_rate( uint _goal_usd) 
-    public view returns(uint, uint, uint, uint, uint) {
-      uint eth_price;//pennies per 1 ether
-      uint goal_pennies = _goal_usd.mul(100);
-      uint goal_pennies_per_wei = goal_pennies.mul(1 ether);//val in pennies time 10^18 to remove decimals      
-
-      Eth_price_Oracle oracle = Eth_price_Oracle(_Eth_price_Oracle_address);
-      (eth_price, , ) = oracle.get_eth_price();
-
+    public view returns(uint, uint) {
+      uint total_tokens = _goal_usd.div(TOKEN_RATE);//total tokens to create
 
       /* INITIAL TOKEN SUPPLY */
-      uint total_token_bits = goal_pennies_per_wei.div(TOKEN_RATE);
+      uint total_token_bits = total_tokens.mul(1 ether);
       uint total_token_bits_with_tax = total_token_bits.mul(102).div(100);
       uint Della_tokens = total_token_bits_with_tax.sub(total_token_bits);
 
@@ -109,17 +107,17 @@ contract Campaign_Deployer is Ownable {
 
 
       /* Calc new goal with tax */
-      uint new_usd_token_rate = goal_pennies.mul(1 ether).div(total_tokens_minus_della_tax);
+      // uint new_usd_token_rate = goal.mul(1 ether).div(total_tokens_minus_della_tax);
 
-      uint rate = new_usd_token_rate.mul(1 ether).div(eth_price);
-      rate = ceil(rate, 1 szabo);
+      // uint rate = new_usd_token_rate.mul(1 ether).div(eth_price);
+      // rate = ceil(rate, 1 szabo);
       Della_tokens = ceil(Della_tokens, 1 ether);
       total_tokens_minus_della_tax = ceil(total_tokens_minus_della_tax, 1 ether);
-      total_token_bits = total_tokens_minus_della_tax.add(Della_tokens);
+      // total_token_bits = total_tokens_minus_della_tax.add(Della_tokens);
 
-      uint goal_in_wei = (total_tokens_minus_della_tax.div(1 ether)).mul(rate);
+      // uint goal_in_wei = (total_tokens_minus_della_tax.div(1 ether)).mul(rate);
 
-      return (goal_in_wei, rate, total_tokens_minus_della_tax, Della_tokens, new_usd_token_rate);
+      return ( total_tokens_minus_della_tax, Della_tokens);
 
   }
       function cal_Multiple(uint256 _amount) public pure returns(uint, uint) {
@@ -135,15 +133,13 @@ contract Campaign_Deployer is Ownable {
   )
     public only_della returns (address, address){
       // uint goal_in_pennies;
-      uint goal_in_wei;
-      uint wei_token_rate;
-      uint total_tokens;
+      uint campaign_tokens;//goal / tokens rate ($500 per token)
       uint della_tokens;
-      uint new_usd_token_rate;
-      // string memory url;/*  */
-      (goal_in_wei, wei_token_rate, total_tokens, della_tokens, new_usd_token_rate)
+
+//No longer need to calculate rates....  Switching to Della Stable Tolens
+      (campaign_tokens, della_tokens)
        = _calculate_token_supply_and_rate(goal);
-         emit token_cal(goal_in_wei, wei_token_rate, total_tokens, della_tokens);
+      //    emit token_cal(goal_in_wei, wei_token_rate, campaign_tokens, della_tokens);
 
     /* Create the new token for the new campaign */
     address Della_Security_Token_address = _create_token();
@@ -152,10 +148,9 @@ contract Campaign_Deployer is Ownable {
     
     /* Create new Campaign */
     Campaign_Crowdsale  new_campaign = new Campaign_Crowdsale(
-      goal_in_wei,
-      wei_token_rate,
+      TOKEN_RATE_PLUS_TAX,//constant dynamic? 51, 510?
+      goal,//number of della stable tokens
       wallet,
-      total_tokens,
        Della_Security_Token_address,
       time_limit,
       address(this),
@@ -165,7 +160,7 @@ contract Campaign_Deployer is Ownable {
     );
 
     /* Mint the tokems for the new campaign */
-    token.issue(address(new_campaign), total_tokens,  "Initiating Crowdsale with token supply");
+    token.issue(address(new_campaign), campaign_tokens,  "Initiating Crowdsale with token supply");
     token.issue(_della_address, della_tokens, "Della Tax");
     /* Transfer ownership of tokens to the new campaign */
     token.transferOwnership(address(new_campaign));

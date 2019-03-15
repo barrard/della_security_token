@@ -31,7 +31,7 @@ contract RefundableCrowdsale is FinalizableCrowdsale {
   // refund escrow used to hold funds while crowdsale is running
   RefundEscrow private _escrow;
 
-  event Not_yet(uint indexed _goal, uint indexed _weiRaised, uint indexed _diff );
+  event Not_yet(uint indexed _goal, uint indexed _stable_tokens_raised, uint indexed _diff );
 
   /**
    * @dev Constructor, creates RefundEscrow.
@@ -74,7 +74,7 @@ contract RefundableCrowdsale is FinalizableCrowdsale {
    * @return Whether funding goal was reached
    */
   function goalReached() public view returns (bool) {
-    return weiRaised() >= _goal;
+    return stable_tokens_raised() >= _goal;
   }
 
   /**
@@ -105,13 +105,13 @@ contract RefundableCrowdsale is FinalizableCrowdsale {
     internal
     
   {
-    if(this.weiRaised() >= this.goal()){
+    if(this.stable_tokens_raised() >= this.goal()){
       _end_campaign();
       this.finalize();
     }else{
-      uint weiRaised = this.weiRaised();
-      uint diff = _goal.sub(weiRaised);
-      emit Not_yet(_goal, weiRaised, diff);
+      uint stable_tokens_raised = this.stable_tokens_raised();
+      uint diff = _goal.sub(stable_tokens_raised);
+      emit Not_yet(_goal, stable_tokens_raised, diff);
 
     }
 
