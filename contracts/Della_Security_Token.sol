@@ -18,7 +18,7 @@ contract Della_Security_Token is ERC1400 /* ERC777ReferenceToken */ {
   )
   ERC1400(_name, _symbol, _granularity, _controller, ERC820Registry_Address)
   public {
-    
+
 
   }
 
@@ -27,6 +27,8 @@ contract Della_Security_Token is ERC1400 /* ERC777ReferenceToken */ {
       _campaign_address = campaign_address;
       // emit Campaign_address_set(_campaign_address);
   }
+
+
 
 
 }

@@ -96,7 +96,7 @@ contract Della_Stable_Token is Ownable, ReentrancyGuard,  ERC820Client {
         _weiRaised = 0;
 
         eth_price_oracle = Eth_Price_Oracle_iface(Eth_Price_Oracle_address);
-
+        
         setInterfaceImplementation("ERC20Token", address(this));
         setInterfaceImplementation("ERC777Token", address(this));
         // setInterfaceImplementation("ERC777TokensRecipient", address(this));

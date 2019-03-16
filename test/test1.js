@@ -21,6 +21,8 @@ const Token_Creator = artifacts.require("./Token_Creator.sol");
 const ERC820Registry = artifacts.require("./ERC820Registry.sol");
 const Della_Stable_Token = artifacts.require("./Della_Stable_Token.sol");
 const BN = web3.utils.BN;
+const make_camp = async addr => await Campaign_Crowdsale.at(addr);
+
 
 contract("Campaign_Deployer", async accounts => {
   try {
@@ -170,7 +172,15 @@ contract("Campaign_Deployer", async accounts => {
     TS.check_balanceOf(token_address, campaign_address);
 
     /* Try and trade tokens, should fail */
-
+    const campaign1 = await make_camp(campaign_address)
+    var goalReached = await campaign1.goalReached();
+    var finalized = await campaign1.finalized();
+    logger.log(`goalReached ${goalReached}`)
+    logger.log(`finalized ${finalized}`)
+    var stableCoinRaised = await campaign1.stable_tokens_raised();
+    var goalReached = await campaign1.goalReached();
+    logger.log(`stableCoinRaised ${stableCoinRaised}`)
+    logger.log(`goalReached ${goalReached}`)
     assert(
       await expectThrow(
         TS.send_tokens(one, two, 5, token_address),
@@ -193,8 +203,18 @@ contract("Campaign_Deployer", async accounts => {
     TS.check_balanceOf(Della_Stable_Token_address, four);
     TS.check_balanceOf(Della_Stable_Token_address, five);
     TS.check_balanceOf(Della_Stable_Token_address, campaign_address);
+    var goalReached = await campaign1.goalReached();
+    var finalized = await campaign1.finalized();
+    logger.log(`goalReached ${goalReached}`)
+    logger.log(`finalized ${finalized}`)
+    var stableCoinRaised = await campaign1.stable_tokens_raised();
+    var goalReached = await campaign1.goalReached();
+    logger.log(`stableCoinRaised ${stableCoinRaised}`)
+    var finalized = await campaign1.finalized();
+    logger.log(`goalReached ${goalReached}`)
+    logger.log(`finalized ${finalized}`)
 
-    return
+    // return
     /* Send function */
     await TS.send_tokens(one, two, 1, token_address);
     /* Send with data function */

@@ -120,26 +120,15 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
         _operator == address(_campaign_deployer) &&
           (_from == address(0)) 
       ){
-        // emit Tokens_received_For_Change(
-        //   _amount, 
-        //   _operatorData,
-        //    _from, 
-        //    _operator, 
-        //    msg.sender);
-        // return;
+        _total_token_bits = _amount;
+
       // }
       // else if(/* Change minted to be returned later? */
       //   (msg.sender == address(_Della_Stable_Token_Address)) &&
       //     (_from == address(0)) 
       // ){
            
-      // emit Tokens_received_For_Change(
-      //     _amount, 
-      //     _operatorData,
-      //      _from, 
-      //      _operator, 
-      //      msg.sender);
-      //   return;
+
 
 
         /* user wants to buy tokens for tokens */
@@ -152,25 +141,25 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
 
 
         
-      }else if(
-        /* user wants to buy tokens for eth sent to campaign */
-          (msg.sender == address(_Della_Stable_Token_Address)) &&
-          (_Della_Stable_Token_Address == _operator) 
-      ){
-        /* userData holdes the address of the recipient user */
-        address user_address = bytesToAddress(0, _userData);
-        require(user_address !=address(0), "_userData _from_address cant be 0x");
-        // require(false, 'bytesToAddress is working?');
-        // require(false, 'where i want ot be....');
-                      emit Tokens_Received(
-        msg.sender,
-        _operator,
-        _from,
-        _to,
-        _amount,
-        _userData,
-        _operatorData);                   //dst         //dst amt    //user who sent eth to campaign
-         _handle_tokens_for_tokens_purchase(msg.sender, _amount, user_address );
+      // }else if(
+      //   /* user wants to buy tokens for eth sent to campaign */
+      //     (msg.sender == address(_Della_Stable_Token_Address)) &&
+      //     (_Della_Stable_Token_Address == _operator) 
+      // ){
+      //   /* userData holdes the address of the recipient user */
+      //   address user_address = bytesToAddress(0, _userData);
+      //   require(user_address !=address(0), "_userData _from_address cant be 0x");
+      //   // require(false, 'bytesToAddress is working?');
+      //   // require(false, 'where i want ot be....');
+      //                 emit Tokens_Received(
+      //   msg.sender,
+      //   _operator,
+      //   _from,
+      //   _to,
+      //   _amount,
+      //   _userData,
+      //   _operatorData);                   //dst         //dst amt    //user who sent eth to campaign
+      //    _handle_tokens_for_tokens_purchase(msg.sender, _amount, user_address );
       
         
       }else{
@@ -225,6 +214,8 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
       token.send(_from, refund, "Refunding extra tokens");
     }
     _security_token.send(_from, campaign_token_amount.mul(1 ether), "Campaing Token Purchased with Della Stable Tokens");
+    _inc_stable_tokens_raised(_amount.div(1 ether)); 
+    super._postValidatePurchase(_from, _amount);
     emit Tokens_received_For_Tokens(
       msg_sender,
       _from,
