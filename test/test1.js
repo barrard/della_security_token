@@ -80,7 +80,7 @@ contract("Campaign_Deployer", async accounts => {
     await TS.authorize_user(three, true, { from: one });
     await TS.authorize_user(four, true, { from: one });
     await TS.authorize_user(five, true, { from: one });
-    const CAN_START_VALUE = 3000
+    const CAN_START_VALUE = 1000000
     const ACCOUNT_STARTING_CROWDSALE = three
     const DST_purchaser= four;
     await TS.set_can_start_campaign(ACCOUNT_STARTING_CROWDSALE, CAN_START_VALUE, { from: one });
@@ -126,16 +126,17 @@ contract("Campaign_Deployer", async accounts => {
     );
 
     /* This is the line to set Can start crowdsale */
-    await TS.set_can_start_campaign(two, 3000, { from: one });
-
-
+    await TS.set_can_start_campaign(two, 10000, { from: one });
+    
+    
     /* Make campaign, buy some tokens, and try to trade */
     var { campaign_address, token_address } = await TS.start_crowdsale(
       two,
-      3000
-    );
-    logger.log({campaign_address, token_address})
-
+      10000
+      );
+      logger.log({campaign_address, token_address})
+      const campaign1 = await make_camp(campaign_address)
+      
     /* Listed for token_cal event */
     // let token_cal_events = await Campaign_Deployer_inst.getPastEvents(
     //   "token_cal",
@@ -155,12 +156,13 @@ contract("Campaign_Deployer", async accounts => {
 
     /* Authorized investros need to buy Della Stable Tokens */
 //                            Nuber of tokens, address 
-    await TS.buy_della_stable_tokens((5*51), one)
-    await TS.buy_della_stable_tokens((5*51), three)
+    await TS.buy_della_stable_tokens((5*51.03), one)
+    await TS.buy_della_stable_tokens((5*51.03), three)
 
     /* Buy a few tokens */
-    await TS.buy_tokens_with_tokens(5*51, campaign_address, one)
-    var receipt = await TS.buy_tokens_with_tokens(5*51, campaign_address, three)
+    var token_amount = (5*51.03).toFixed(4)
+    await TS.buy_tokens_with_tokens(token_amount, campaign_address, one)
+    var receipt = await TS.buy_tokens_with_tokens(token_amount, campaign_address, three)
     // await TS.buy_campaign_tokens(campaign_address, 5, one);
     // var receipt = await TS.buy_campaign_tokens(campaign_address, 5, three);
     // logger.log(receipt)
@@ -169,14 +171,18 @@ contract("Campaign_Deployer", async accounts => {
     event_parser.parse_raw_logs(receipt)
     TS.check_balanceOf(token_address, one);
     TS.check_balanceOf(token_address, three);
-    TS.check_balanceOf(token_address, campaign_address);
+    TS.check_balanceOf(token_address, campaign_address, 'campaign_address');
+    var rate = await campaign1.rate();
 
+    logger.log(`rate ${rate}`)
+    
     /* Try and trade tokens, should fail */
-    const campaign1 = await make_camp(campaign_address)
     var goalReached = await campaign1.goalReached();
+    var rate = await campaign1.rate();
     var finalized = await campaign1.finalized();
     logger.log(`goalReached ${goalReached}`)
     logger.log(`finalized ${finalized}`)
+    logger.log(`rate ${rate}`)
     var stableCoinRaised = await campaign1.stable_tokens_raised();
     var goalReached = await campaign1.goalReached();
     logger.log(`stableCoinRaised ${stableCoinRaised}`)
@@ -192,17 +198,20 @@ contract("Campaign_Deployer", async accounts => {
     await TS.buy_all_campaign_tokens(campaign_address, [four, five]);
     /* This trade should work */
         /* Check balances to verify tokens send */
-        TS.check_balanceOf(token_address, one);
-        TS.check_balanceOf(token_address, two);
-        TS.check_balanceOf(token_address, four);
-        TS.check_balanceOf(token_address, five);
-        TS.check_balanceOf(token_address, campaign_address);
+        logger.log(`Security Token Balances`)
+        TS.check_balanceOf(token_address, one, 'one');
+        TS.check_balanceOf(token_address, three, 'three');
+        TS.check_balanceOf(token_address, four, 'four');
+        TS.check_balanceOf(token_address, five, 'five');
+        TS.check_balanceOf(token_address, campaign_address, 'campaign_address');
             /* Check balances to verify tokens send */
-    TS.check_balanceOf(Della_Stable_Token_address, one);
-    TS.check_balanceOf(Della_Stable_Token_address, two);
-    TS.check_balanceOf(Della_Stable_Token_address, four);
-    TS.check_balanceOf(Della_Stable_Token_address, five);
-    TS.check_balanceOf(Della_Stable_Token_address, campaign_address);
+            logger.log(`STABLE Token Balances`)
+
+    TS.check_balanceOf(Della_Stable_Token_address, one, 'one');
+    TS.check_balanceOf(Della_Stable_Token_address, two, 'two');
+    TS.check_balanceOf(Della_Stable_Token_address, four, 'four');
+    TS.check_balanceOf(Della_Stable_Token_address, five, 'five');
+    TS.check_balanceOf(Della_Stable_Token_address, campaign_address, 'campaign_address');
     var goalReached = await campaign1.goalReached();
     var finalized = await campaign1.finalized();
     logger.log(`goalReached ${goalReached}`)
@@ -211,6 +220,10 @@ contract("Campaign_Deployer", async accounts => {
     var goalReached = await campaign1.goalReached();
     logger.log(`stableCoinRaised ${stableCoinRaised}`)
     var finalized = await campaign1.finalized();
+    var goal = await campaign1.goal();
+    var rate = await campaign1.rate();
+    logger.log(`goal ${goal}`)
+    logger.log(`rate ${rate}`)
     logger.log(`goalReached ${goalReached}`)
     logger.log(`finalized ${finalized}`)
 
@@ -231,8 +244,9 @@ contract("Campaign_Deployer", async accounts => {
       )
     );
     /* Check balances to verify tokens send */
-    TS.check_balanceOf(token_address, one);
-    TS.check_balanceOf(token_address, two);
+    await TS.check_balanceOf(token_address, one, 'one');
+    await TS.check_balanceOf(token_address, two, 'two');
+    logger.log(`TESTS ARE DONE WOOHOO!!`.green)
   } catch (err) {
     logger.log("err".bgRed);
     logger.log(err);

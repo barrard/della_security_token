@@ -51,7 +51,7 @@ contract Crowdsale is ReentrancyGuard {
 
     // How many token units a buyer gets per wei.
 
-    uint256 private _rate;//how many della stable tokens = 1 Security token i.e. 51, or 510
+    uint256 private rate;//how many della stable tokens = 1 Security token i.e. 51, or 510
 
 
     //stable tokens raised
@@ -73,7 +73,7 @@ contract Crowdsale is ReentrancyGuard {
 );
 
     /**
-     * @param rate Number of token units a buyer gets per wei
+     * @param _rate Number of token units a buyer gets per wei
      * @dev The rate is the conversion between wei and the smallest and indivisible
      * token unit. So, if you are using a rate of 1 with a ERC20Detailed token
      * with 3 decimals called TOK, 1 wei will give you 1 unit, or 0.001 TOK.
@@ -81,15 +81,15 @@ contract Crowdsale is ReentrancyGuard {
      * @param security_token_address Address of the token being sold
      */
     constructor (
-        uint256 rate, //della stable token rate
+        uint256 _rate, //della stable token rate
       address payable wallet, 
       address security_token_address, 
       address della_stable_token_address) internal {
-        require(rate > 0, "rate cannot be 0");
+        require(_rate > 0, "rate cannot be 0");
         require(wallet != address(0), 'wallet address canot be 0');
         require(security_token_address != address(0), 'security token address cannot be 0');
         _della_stable_token_address = della_stable_token_address;
-        _rate = rate;
+        rate = _rate;
         _wallet = wallet;
         _security_token_address = security_token_address;
         _security_token = CS_ERC777Token(security_token_address);
@@ -126,12 +126,7 @@ contract Crowdsale is ReentrancyGuard {
         return _wallet;
     }
 
-    /**
-     * @return the number of token units a buyer gets per wei.
-     */
-    function rate() public view returns (uint256) {
-        return _rate;
-    }
+ 
 
     /**
      * @return the amount of wei raised.
@@ -267,7 +262,7 @@ contract Crowdsale is ReentrancyGuard {
     internal view returns (uint256, uint256)
   {
       
-    uint tokens = weiAmount.div(_rate);
+    uint tokens = weiAmount.div(rate);
     uint token_bits = tokens.mul(1 ether);
     return (token_bits, tokens);
   }

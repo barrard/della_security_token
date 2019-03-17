@@ -69,7 +69,7 @@ module.exports = async () => {
         // });
         const Della_Stable_Token_addr = await Della_Stable_Token_inst.address;
 
-        var value_to_buy_DTS = 51.001//should get refinded 0.001 ether
+        var value_to_buy_DTS = 51.02//should get refinded 0.001 ether
         let buy_DST_receipt = await this.buy_della_stable_tokens(value_to_buy_DTS, DST_purchaser)
         // this.buy_della_stable_tokens(value_to_buy_DTS, six)
   
@@ -116,7 +116,7 @@ module.exports = async () => {
       // logger.log(campaign_crowdsale);
       // logger.log(campaign_crowdsale.contract.events);
   
-      await this.buy_tokens_with_tokens(51, campaign_address, DST_purchaser )
+      await this.buy_tokens_with_tokens(51.02, campaign_address, DST_purchaser )
       // logger.log(tokens_for_tokens_receipt);
       // logger.log(tokens_for_tokens_receipt.logs);
       // logger.log(tokens_for_tokens_receipt.receipt.rawLogs);
@@ -172,8 +172,15 @@ module.exports = async () => {
       // logger.log(Receive_It_event[0].returnValues);
     },
     async buy_tokens_with_tokens(amount, campaign_address, DST_purchaser ){
-      var tokens_to_send = web3.utils.toWei(new BN(amount), "ether");
+      logger.log(amount)
+      var amount = parseFloat(amount).toFixed(4)
   
+      logger.log(amount.toString())
+      var tokens_to_send = web3.utils.toWei(amount.toString(), "ether");
+      logger.log(`tokens_to_send ${tokens_to_send}`)
+      logger.log(`tokens_to_send ${tokens_to_send}`)
+      logger.log(`tokens_to_send ${tokens_to_send}`)
+      logger.log(`tokens_to_send ${tokens_to_send}`)
       let tokens_for_tokens_receipt = await Della_Stable_Token_inst.send(
         campaign_address, //to
         tokens_to_send, //amount
@@ -384,9 +391,9 @@ module.exports = async () => {
         let token_count =
           tokens_remaining > tokens_each ? tokens_each : tokens_remaining;
         logger.log({ token_count });
-        await this.buy_della_stable_tokens(token_count*51, users_addresses[x])
+        await this.buy_della_stable_tokens(token_count*51.02, users_addresses[x])
         await this.buy_tokens_with_tokens(
-          token_count*51,
+          token_count*51.02,
           campaign_address,
           users_addresses[x]
         );

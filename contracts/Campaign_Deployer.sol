@@ -28,8 +28,8 @@ contract Campaign_Deployer is Ownable {
   // Crowdsale _new_campaign;
   // ERC20 _token;
   //must divide this by 100 at some point
-  uint TOKEN_RATE= 50;// Price in pennies of tokens in della stable tokens
-  uint TOKEN_RATE_PLUS_TAX = 51051;
+  // uint TOKEN_RATE= 50;// Price in pennies of tokens in della stable tokens
+  uint public TOKEN_RATE = 5000;
   address private _Eth_price_Oracle_address;
   address private _della_address;
   address private _resitricted_token_service_address;
@@ -53,16 +53,20 @@ contract Campaign_Deployer is Ownable {
   }
 
 
-  event token_cal(
-    uint indexed goal_in_wei,
-    uint indexed rate,
-    uint indexed total_token_bits, 
-    uint della_tokens
-  );
+  // event token_cal(
+  //   uint indexed goal_in_wei,
+  //   uint indexed rate,
+  //   uint indexed total_token_bits, 
+  //   uint della_tokens
+  // );
 
   modifier only_della(){
     require(msg.sender == _della_address, "Only Della may call this function");
     _;
+  }
+
+  function set_token_rate(uint rate) public onlyOwner {
+    TOKEN_RATE = rate;
   }
 
   function get_campaign_count() public view returns(uint){
@@ -93,8 +97,8 @@ contract Campaign_Deployer is Ownable {
 
 
   function _calculate_token_supply_and_rate( uint _goal_usd) 
-    public view returns(uint, uint) {
-      uint total_tokens = _goal_usd.div(TOKEN_RATE);//total tokens to create
+    public view returns(uint, uint, uint) {
+      uint total_tokens = (_goal_usd.mul(100)).div(TOKEN_RATE);//total tokens to create
 
       /* INITIAL TOKEN SUPPLY */
       uint total_token_bits = total_tokens.mul(1 ether);
@@ -111,13 +115,14 @@ contract Campaign_Deployer is Ownable {
 
       // uint rate = new_usd_token_rate.mul(1 ether).div(eth_price);
       // rate = ceil(rate, 1 szabo);
+      uint RATE_WITH_TAX = _goal_usd.mul(1000000).div(total_tokens_minus_della_tax.div(1 ether));
       Della_tokens = ceil(Della_tokens, 1 ether);
       total_tokens_minus_della_tax = ceil(total_tokens_minus_della_tax, 1 ether);
       // total_token_bits = total_tokens_minus_della_tax.add(Della_tokens);
 
       // uint goal_in_wei = (total_tokens_minus_della_tax.div(1 ether)).mul(rate);
 
-      return ( total_tokens_minus_della_tax, Della_tokens);
+      return ( total_tokens_minus_della_tax, Della_tokens, RATE_WITH_TAX);
 
   }
       function cal_Multiple(uint256 _amount) public pure returns(uint, uint) {
@@ -137,7 +142,7 @@ contract Campaign_Deployer is Ownable {
       uint della_tokens;
 
 //No longer need to calculate rates....  Switching to Della Stable Tolens
-      (campaign_tokens, della_tokens)
+      (campaign_tokens, della_tokens, TOKEN_RATE)
        = _calculate_token_supply_and_rate(goal);
       //    emit token_cal(goal_in_wei, wei_token_rate, campaign_tokens, della_tokens);
 
@@ -148,7 +153,7 @@ contract Campaign_Deployer is Ownable {
     
     /* Create new Campaign */
     Campaign_Crowdsale  new_campaign = new Campaign_Crowdsale(
-      TOKEN_RATE_PLUS_TAX,//constant dynamic? 51, 510?
+      TOKEN_RATE,//constant dynamic? 51, 510?
       goal,//number of della stable tokens
       wallet,
        Della_Security_Token_address,

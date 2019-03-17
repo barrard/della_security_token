@@ -26,7 +26,7 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
   uint256 private _total_token_bits;//18 decimals, 1 token = 1*10^18 token bits
   address private _campaign_deployer;
   address public _Della_Stable_Token_Address;
-  
+  uint public rate;
   campaign_crowdsale_della_security_token_proto private _security_token;
 
 
@@ -65,8 +65,8 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
     address ERC820Registry_Address
   )
     Crowdsale( 
-      token_rate, 
-      wallet, 
+      token_rate,
+      wallet,
       security_token_address, 
       Della_Stable_Token_Address)
     TimedCrowdsale(time_limit)
@@ -74,6 +74,7 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
     ERC820Client(ERC820Registry_Address)
     public
   {
+    rate = token_rate;
     _Della_Stable_Token_Address = Della_Stable_Token_Address;
     _security_token_address = security_token_address;
     _campaign_deployer = campaign_deployer;
@@ -198,6 +199,16 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
 
   }
 
+  function numDigits(uint number) internal returns (uint) {
+    uint digits = 0;
+    //if (number < 0) digits = 1; // enable this line if '-' counts as a digit
+    while (number != 0) {
+        number /= 10;
+        digits++;
+    }
+    return 10**(digits-2);
+}
+
   function _handle_tokens_for_tokens_purchase(
     address msg_sender, 
     uint _amount, 
@@ -205,8 +216,9 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
       /* divide amount buy the rate */
       require(_from != address(0), "_from cannot be 0x..");
     require(_amount > 0, "Send more than 0 Stable tokens");
-    uint campaign_token_amount = _amount.div(51).div(1 ether);
-    uint refund = _amount.sub((campaign_token_amount.mul(51).mul(1 ether)));
+    uint rate_digits = numDigits(rate);
+    uint campaign_token_amount = ((_amount.mul(rate_digits)).div(rate)).div(1 ether);
+    uint refund = _amount.sub((campaign_token_amount.mul(rate).mul(1 ether).div(rate_digits)));
     if(refund > 0){
       Della_stable_token_iface_for_campaign_refund token = 
       Della_stable_token_iface_for_campaign_refund(
@@ -215,7 +227,7 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
     }
     _security_token.send(_from, campaign_token_amount.mul(1 ether), "Campaing Token Purchased with Della Stable Tokens");
     _inc_stable_tokens_raised(_amount.div(1 ether)); 
-    super._postValidatePurchase(_from, _amount);
+    super._postValidatePurchase(_from, _amount-refund);
     emit Tokens_received_For_Tokens(
       msg_sender,
       _from,
