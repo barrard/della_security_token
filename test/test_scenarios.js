@@ -352,32 +352,34 @@ module.exports = async () => {
 
     async verify_goal_in_USD(campaign_address) {
       let camp = await make_camp(campaign_address);
-      let wei_raised = await camp.weiRaised();
+      let stable_tokens_raised = await camp.stable_tokens_raised();
       var goal = await camp.goal();
       let goal_reached = await camp.goalReached();
       let is_finalized = await camp.finalized();
       logger.log({ is_finalized });
-      let is_goal_met = wei_raised >= goal;
+      let is_goal_met = stable_tokens_raised >= goal;
       logger.log({ is_goal_met, goal_reached });
       goal = goal.toString();
-      wei_raised = wei_raised.toString();
-      logger.log({ wei_raised, goal });
+      stable_tokens_raised = stable_tokens_raised.toString();
+      logger.log({ stable_tokens_raised, goal });
       /* Total value raised USD? */
       // var rate = await camp.rate()
       var eth_price = await eth_price_oracle_inst.get_eth_price();
       var eth_P = eth_price[0].toString();
       logger.log({ eth_P });
       logger.log({ eth_price });
-      let eth_rasied = web3.utils.fromWei(
-        new web3.utils.BN(wei_raised),
+      let stable_tokens_bits_raised = web3.utils.fromWei(
+        new web3.utils.BN(stable_tokens_raised),
         "ether"
       );
-      logger.log({ eth_rasied });
-      let USDRaised = Math.round((eth_P * eth_rasied) / 100);
+      logger.log({ stable_tokens_bits_raised });
+      let USDRaised = Math.round((eth_P * stable_tokens_bits_raised) / 100);
       logger.log({ USDRaised });
     },
     async buy_all_campaign_tokens(campaign_address, users_addresses) {
       let campaign_crowdsale = await Campaign_Crowdsale.at(campaign_address);
+      var rate = await campaign_crowdsale.TOTAL_RATE();
+
       let token_address = await campaign_crowdsale.token_address();
       let token = await Della_Security_Token.at(token_address);
       var tokens_remaining = await token.balanceOf(campaign_address);
@@ -391,15 +393,20 @@ module.exports = async () => {
         let token_count =
           tokens_remaining > tokens_each ? tokens_each : tokens_remaining;
         logger.log({ token_count });
-        await this.buy_della_stable_tokens(token_count*51.02, users_addresses[x])
+        await this.buy_della_stable_tokens(Math.ceil(token_count*rate), users_addresses[x])
         await this.buy_tokens_with_tokens(
-          token_count*51.02,
+          Math.ceil(token_count*rate),
           campaign_address,
           users_addresses[x]
         );
         tokens_remaining -= tokens_each;
         x++; //users iterator
       }
+    },
+    async eth_balance(addr){
+     var balance =  await web3.eth.getBalance(addr)
+     balance = web3.utils.fromWei(balance, 'ether')
+     logger.log(`balance is ${balance} for addr ${addr}`)
     },
     async buy_campaign_tokens(campaign_address, token_count, user_address) {
       // buy_della_stable_tokens(amount, purchaser)

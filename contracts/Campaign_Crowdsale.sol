@@ -26,7 +26,9 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
   uint256 private _total_token_bits;//18 decimals, 1 token = 1*10^18 token bits
   address private _campaign_deployer;
   address public _Della_Stable_Token_Address;
-  uint public rate;
+  uint public TOKEN_RATE;
+  uint public TOKEN_FEE;
+  uint public TOTAL_RATE;
   campaign_crowdsale_della_security_token_proto private _security_token;
 
 
@@ -56,6 +58,7 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
 
   constructor(
     uint token_rate,
+    uint token_fee,
     uint goal,//Number of della stable tokens
     address payable wallet, 
     address security_token_address,
@@ -74,7 +77,9 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
     ERC820Client(ERC820Registry_Address)
     public
   {
-    rate = token_rate;
+    TOKEN_RATE = token_rate;
+    TOKEN_FEE = token_fee;
+    TOTAL_RATE = TOKEN_FEE.add(TOKEN_RATE);
     _Della_Stable_Token_Address = Della_Stable_Token_Address;
     _security_token_address = security_token_address;
     _campaign_deployer = campaign_deployer;
@@ -199,14 +204,17 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
 
   }
 
-  function numDigits(uint number) internal returns (uint) {
+  function numDigits(uint number) internal pure returns (uint) {
     uint digits = 0;
     //if (number < 0) digits = 1; // enable this line if '-' counts as a digit
     while (number != 0) {
         number /= 10;
         digits++;
     }
-    return 10**(digits-2);
+    //depending on the rate 51021, is it 510.21 or 51.201
+    // sig_fig = 3;//510.21
+    uint sig_fig = 2;//51.021
+    return 10**(digits-sig_fig);
 }
 
   function _handle_tokens_for_tokens_purchase(
@@ -216,34 +224,35 @@ contract Campaign_Crowdsale is ERC820Client, RefundableCrowdsale{
       /* divide amount buy the rate */
       require(_from != address(0), "_from cannot be 0x..");
     require(_amount > 0, "Send more than 0 Stable tokens");
-    uint rate_digits = numDigits(rate);
-    uint campaign_token_amount = ((_amount.mul(rate_digits)).div(rate)).div(1 ether);
-    uint refund = _amount.sub((campaign_token_amount.mul(rate).mul(1 ether).div(rate_digits)));
+    
+    uint campaign_token_amount = (_amount.div(1 ether)).div(TOTAL_RATE);
+    uint refund = _amount.sub((campaign_token_amount.mul(1 ether).mul(TOTAL_RATE)));
     if(refund > 0){
       Della_stable_token_iface_for_campaign_refund token = 
       Della_stable_token_iface_for_campaign_refund(
         _Della_Stable_Token_Address);
       token.send(_from, refund, "Refunding extra tokens");
     }
+    uint token_fee = campaign_token_amount.mul(TOKEN_FEE).mul(1 ether);
     _security_token.send(_from, campaign_token_amount.mul(1 ether), "Campaing Token Purchased with Della Stable Tokens");
-    _inc_stable_tokens_raised(_amount.div(1 ether)); 
-    super._postValidatePurchase(_from, _amount-refund);
+    _inc_stable_tokens_raised((_amount.sub(refund)).sub(token_fee).div(1 ether)); 
+    super._postValidatePurchase(_from, (_amount.sub(refund)).sub(token_fee));
     emit Tokens_received_For_Tokens(
       msg_sender,
       _from,
-      _amount,
-      campaign_token_amount,
+      (_amount.sub(refund)).sub(token_fee),
+      token_fee,
       refund//refund
     );
   }
 
 
 
-    function bytesToAddress(uint _offst, bytes memory _input) internal pure returns (address _output) {
+    // function bytesToAddress(uint _offst, bytes memory _input) internal pure returns (address _output) {
         
-        assembly {
-            _output := mload(add(_input, _offst))
-        }
-    } 
+    //     assembly {
+    //         _output := mload(add(_input, _offst))
+    //     }
+    // } 
 
 }

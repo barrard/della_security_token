@@ -55,7 +55,7 @@ contract Crowdsale is ReentrancyGuard {
 
 
     //stable tokens raised
-    uint public _stable_tokens_raised;
+    uint internal _stable_tokens_raised = 0;
 
     /**
      * Event for token purchase logging

@@ -433,7 +433,7 @@ function _getTokenAmount(uint256 weiAmount)
     /// @notice Internal function that ensures `_amount` is multiple of the granularity
     /// @param _amount The quantity that want's to be checked
     function requireMultiple(uint256 _amount) internal view {
-        require(_amount.div(mGranularity).mul(mGranularity) == _amount, "this isnt a multiple of the granularity");
+        require(_amount.div(mGranularity).mul(mGranularity) == _amount, "this isnt a multiple of the stable token granularity");
     }
 
     /// @notice Check whether an address is a regular address or not.
